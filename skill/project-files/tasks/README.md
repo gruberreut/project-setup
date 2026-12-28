@@ -23,6 +23,7 @@ A directory exists once it has its first file.
 - **Change a priority:** rename the file (`git mv`), e.g. `p2-…` to `p1-…`.
 - **Make a task wait:** add a line `**Blocked by:** § N`, or `**Not before:** YYYY-MM-DD`.
 - **Add a task:** copy [`documentation/templates/task-section.md`](../documentation/templates/task-section.md), with its number from `scripts/next-number.sh section` (or `bug`).
+- **Add several ideas at once:** list them in any order, and the agent follows [Rules](#rules) § Lists of ideas.
 - **Finish a task:** tick its items and `git mv` the file into `done/`.
 
 How work is chosen and kept consistent is in [`AGENTS.md`](../AGENTS.md) § Task Tracking. The reasons behind the rules are in [`documentation/decisions/`](../documentation/decisions/).
@@ -33,9 +34,11 @@ How work is chosen and kept consistent is in [`AGENTS.md`](../AGENTS.md) § Task
 
 **Categories.** `ai-process` is how the agent and the user work in this repo: agent rule files (`AGENTS.md` and the `CLAUDE.md` files), hooks, skills, PR checks, doc and task templates, and the task system itself. Product infrastructure (deployment, analytics, app tooling) is `tech`. `tech` is work whose goal is not a change users can see, and that isn't AI process. `feature` is a behaviour users see; a large feature keeps its technical subtasks, unless a technical part blocks other work or is needed by more than one feature, and then it becomes its own `tech` section that the feature is blocked by.
 
+**Lists of ideas.** When the user lists ideas, propose one section for each, with its category and priority. Point out the ones an open section already covers. What the current goal, such as the MVP, doesn't need gets p3. Write the files once the user confirms the list. They go into the open PR if it only holds design docs and tasks, else on a branch of their own.
+
 **File format.** The name is `p<1|2|3>-<N>-<category>-<slug>.md`, and the first line is the heading: ``## N. Title (`slug`)``, or `### {{BUG_TASK_NUMBER}}.N Title` for a bug.
 
-- **Priority** is only in the file name: p1 high, p2 normal, p3 low or deferred. It ranks a section within its category; the category order comes first.
+- **Priority** is only in the file name: p1 high, p2 normal, p3 low or deferred. It ranks a section within its category. The category order comes first, except that p3 sections wait until no p1 or p2 is ready in any category.
 - **Order:** a section that must wait for others has a line `**Blocked by:** § N, § M`, with the explanation on the next line.
 - **Dates:** a recurring check is a p1 section per run, with a line `**Not before:** YYYY-MM-DD`. Its last item creates the section for the next run.
 - **Numbers** are never reused. Take the next one from `scripts/next-number.sh section` or `bug`, which also counts the ones on open PRs.

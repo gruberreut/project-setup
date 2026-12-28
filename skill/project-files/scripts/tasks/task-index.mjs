@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Prints the open task sections to choose work from. Goes through the categories
 // in read order and stops at the first with a section that is ready to start.
+// Low-priority (p3) sections come last: they count only when no category has a
+// ready p1 or p2.
 // Sections whose "Not before" date has come are printed first, whatever their
 // category; until then they're only shown with --all.
 // Run it before choosing work (AGENTS.md § Task Tracking).
@@ -15,6 +17,7 @@ import { readProcessSettingsOrExit } from "../process-settings.mjs";
 import { CATEGORIES, isFullyTicked, parseTaskSections, readTaskFiles } from "./task-sections.mjs";
 
 const DEFAULT_LIMIT = 5;
+const LOW_PRIORITY = 3;
 
 const isOpen = (section) => !section.isArchived && !isFullyTicked(section);
 
@@ -56,22 +59,29 @@ export function formatTaskIndex(sections, { today, limit = DEFAULT_LIMIT, showAl
     .sort(compareByPriorityThenNumber);
   if (dueSections.length) output.push("due now:", ...dueSections.map(formatSection));
 
+  const readyInCategories = sections.filter((section) => CATEGORIES.includes(section.directory) && isOpen(section) && canStart(section));
+  const isLowPriority = (section) => section.priority === LOW_PRIORITY;
+  const hasReadyWorkAboveLow = readyInCategories.some((section) => !isLowPriority(section));
+
   for (const category of CATEGORIES) {
     const openSections = sections
       .filter((section) => section.directory === category && isOpen(section))
       .sort(compareByPriorityThenNumber);
     const readySections = openSections.filter(canStart);
+    const holdsNextWork = readySections.some((section) => !hasReadyWorkAboveLow || !isLowPriority(section));
+    // Shown above more important work, a low-priority section would be taken first.
+    const mustWait = (section) => isWaitingForDate(section) || (hasReadyWorkAboveLow && !holdsNextWork && isLowPriority(section));
 
     const lastShown = readySections[limit - 1] ?? openSections.at(-1);
     const shownSections = showAll
       ? openSections
-      : openSections.slice(0, openSections.indexOf(lastShown) + 1).filter((section) => !isWaitingForDate(section));
+      : openSections.slice(0, openSections.indexOf(lastShown) + 1).filter((section) => !mustWait(section));
     const hiddenCount = openSections.length - shownSections.length;
 
     output.push(`${category}: ${openSections.length} open, ${readySections.length} ready to start`);
     output.push(...shownSections.map(formatSection));
     if (hiddenCount) output.push(`  ${hiddenCount} more, shown with --all`);
-    if (readySections.length && !showAll) break;
+    if (holdsNextWork && !showAll) break;
   }
   return output.join("\n");
 }
