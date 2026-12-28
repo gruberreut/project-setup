@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+.claude/settings.local.json
+.env
+.env.*
+!.env.example
+
+# The starting prompt, and raw material from the project the process came from. Never commit them.
+starting-files/
+START_PROMPT.md

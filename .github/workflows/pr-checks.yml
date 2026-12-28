@@ -1,0 +1,37 @@
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  private-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fail if the raw material was committed
+        run: |
+          committed="$(git ls-files starting-files START_PROMPT.md)"
+          if [ -n "$committed" ]; then
+            echo "These files must stay out of git:"
+            echo "$committed"
+            exit 1
+          fi
+
+  # The only check that main requires. Every other job must be in `needs`.
+  all-checks-passed:
+    if: always()
+    needs: [private-files]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = "success" ] || exit 1
+          done
