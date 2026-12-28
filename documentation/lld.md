@@ -1,6 +1,6 @@
 # project-setup — LLD
 
-Status: draft
+Status: approved
 
 High-level design: [`hld.md`](hld.md).
 
