@@ -6,7 +6,7 @@ Status: approved
 
 A way of working with an AI agent grew while one application was being built: task files, decision records, design docs, a branch and PR flow, checks that block mistakes, and skills that turn feedback into lasting guards. Little of it is about that application. The same process would help any project from its first day, but it could only be reused by copying files by hand and removing what was specific to the original.
 
-This design is for a personal skill that sets up a new application project with that process, on any stack, or adds a part to a project that already has it.
+This design is for a personal skill that sets up a new application project with that process, on any stack, or adds a part to a project that already has it. Starting a new project is the main use case. Adding a part is supported, but its rare cases stop with an explanation instead of being handled.
 
 **Existing public skills.** The closest found in December 2026 is `ai-literacy-superpowers`, a plugin that also sets up agent guides, hooks and CI. It's much broader (41 skills, by its README) and brings its own method and vocabulary. Several community skills named `harness-engineering` set up agent guides and checks, but none was found that covers this whole process. Adopting one would mean replacing a process already proven in use. One idea is shared: comparing a project's files with the current template.
 
@@ -41,7 +41,7 @@ Most of the process already exists as files, but they name the project they came
 
 ### The skill is installed once and updated with git
 
-The user clones the skill's repo and links it into Claude Code's folder for personal skills, `~/.claude/skills/`, so it's available in every folder. `git pull` in the clone updates it. Projects that were already set up don't change. The LLD confirms the exact commands.
+The user clones the skill's repo and links it into Claude Code's folder for personal skills, `~/.claude/skills/`, so it's available in every folder. Each run first checks whether a newer version is on GitHub, and offers to update before going on. Projects that were already set up don't change.
 
 ### The skill looks at the folder before deciding what to do
 
@@ -66,7 +66,7 @@ The skill checks whether it can add a part to the project. It only reads files a
 |---|---|
 | **Is the process there?** | Look for the basics: an agent guide, task files, and CI checks on PRs. Then look for the rest: decision records, hooks, and each part's own guide and commands |
 | **Does it work today?** | Run the process checks, and look at the latest CI results and the rules on `main` |
-| **Can a part be added safely?** | Look for anything that would clash, such as another task system, or CI that can't take another job without a redesign |
+| **Can a part be added safely?** | Look for anything that would clash, such as another task system, another tool that manages the git hooks, or CI that can't take another job without a redesign |
 
 It shows what it found, with one of three results:
 
@@ -77,6 +77,14 @@ It shows what it found, with one of three results:
 **Why:** what matters is whether a part can be added now, whoever set the process up.
 
 **Rejected:** recognizing a project by a file the skill left there. It would only show that the skill was used once, not what changed since, and it would turn away projects that have the process but weren't created by the skill.
+
+### The interview aims at the MVP
+
+The interview asks only what's needed to set up the smallest version worth using: what it does, its parts, and what it stores or connects to. Everything that can wait, including parts for later, becomes a task in the project's task list.
+
+**Why:** a new project knows little about its later needs, and a small setup is quicker to finish and review. The task list keeps the rest from being forgotten.
+
+**Rejected:** a deep interview that settles the whole design first. It takes long, and a design is easier to discuss in the draft HLD.
 
 ### The approved plan is saved, so an interrupted setup can continue
 
@@ -147,7 +155,7 @@ Every part has an `ARCHITECTURE.md` in its folder, copied from a template with a
 
 For each part, the interview says that TypeScript is the default and whether it fits, names realistic alternatives, and asks the user to choose. If another stack fits the app better, the agent says so. The approved plan shows the choice.
 
-TypeScript is also the only ready-made preset in the first version. It starts from an existing project's configuration, which has gaps (see "Open questions").
+TypeScript is also the only ready-made preset in the first version. It starts from an existing project's configuration, and fills its gaps with ESLint and Prettier for every kind of TypeScript part. The principle behind the choice is to prefer stable, mature tools (decision record 0001).
 
 **Rejected:** supporting only TypeScript. The skill could copy more, but it wouldn't fit a native mobile app or a Python service, and the hooks, CI and guides would need reworking to add them later.
 
@@ -155,13 +163,13 @@ TypeScript is also the only ready-made preset in the first version. It starts fr
 
 Git doesn't turn on a project's hooks when it's cloned. The project keeps them in `.githooks/`, and its setup script checks the prerequisites and runs `git config core.hooksPath .githooks`. The skill runs the script once. The README and agent guide say to run it after each new clone.
 
-- **Before a commit:** look for secrets, and block the commit if the scanner isn't installed, with a message that says how to install it. Skipping the check silently would look the same as finding no secrets. Also run the fast checks of the parts that changed.
-- **Before a push:** check the branch name, and that a task file was updated.
+- **Before a commit:** look for secrets, and block the commit if the scanner isn't installed, with a message that says how to install it. Skipping the check silently would look the same as finding no secrets. Also run the fast checks of the parts that changed, and the checks of tasks and docs.
+- **Before a push:** block a push to `main`, and check the branch name, and that a task file was updated.
 - **In CI:** repeat the important checks, since hooks can be skipped or never turned on.
 
 Reminders that block nothing stay in the agent's own tool.
 
-**Why:** git hooks also cover commits made by hand and by other agent tools, and turning them on needs nothing beyond git. Of the hooks themselves, only the secret check needs another tool, the scanner.
+**Why:** git hooks also cover commits made by hand and by other agent tools, and turning them on needs nothing beyond git. The hooks themselves use only the scanner, Node and the tools of the parts.
 
 **Rejected:**
 - Hooks in Claude Code. They cover only commits made through it.
@@ -170,10 +178,10 @@ Reminders that block nothing stay in the agent's own tool.
 
 ### In a new repo, the setup goes straight to `main`, and everything after it through a PR
 
-1. The approved plan names the GitHub repo and whether it's public or private. The skill creates it, or uses the one already connected.
+1. The approved plan names the GitHub repo, which is public. The skill creates it, or uses the one already connected.
 2. If `main` has no commits yet, the setup is committed and pushed straight to it. This, with any fixes from step 3, is the only exception to the PR rule. If `main` already has commits, the setup goes through a branch and a PR.
 3. CI also runs on every push to `main`, so it checks the setup right away. If it fails and `main` started empty, the skill fixes it directly on `main`, which isn't protected yet. Otherwise, the fix goes through a PR too.
-4. Once CI passes on `main`, the skill turns on the rules that protect it: changes only through a PR, and only when the checks pass. Private repos are an open question below.
+4. Once CI passes on `main`, the skill turns on the rules that protect it: changes only through a PR, and only when the checks pass.
 5. A throwaway PR shows that the protection works (see "Every check is shown to fail").
 6. The app's first HLD and task files are the first real PR.
 
@@ -219,8 +227,8 @@ The skill is built and tested in Claude Code first. Each step says what must be 
 
 **A new project**
 
-1. The user starts the skill in a folder. It checks the prerequisites, looks at the folder, and says what it found.
-2. It reads any documents and task files there, then interviews the user about the app, its parts and the stack of each part.
+1. The user starts the skill in a folder. It checks for a newer version of itself and the prerequisites, looks at the folder, and says what it found.
+2. It reads any documents and task files there, then interviews the user about the app, its MVP, the parts the MVP needs and the stack of each part.
 3. It checks what the chosen stacks need.
 4. It shows a plan: the parts, the tool for each need and why, the files to copy, write or change, the GitHub settings, and the first tasks. Nothing is created until the user approves it. The approved plan is saved with its steps as a checklist.
 5. It copies the process files, writes the stack-specific ones and the CI workflow, and turns on the hooks.
@@ -248,6 +256,8 @@ The LLD sorts every file into one of these groups.
 
 Postponed:
 
+- Private GitHub repos. On a free account, they can't require checks to pass before a merge. If the connected repo is private, the skill says so and changes nothing
+- Migrating a project from Husky or another tool that manages git hooks
 - Windows without WSL
 - Bringing the process into a codebase that doesn't have it
 - Bringing later improvements of the skill into existing projects
@@ -257,10 +267,7 @@ Postponed:
 
 ## Open questions
 
-To answer before the LLD is approved, unless noted:
-
-- **Private repos.** On a free GitHub account, a private repo can't require checks to pass before a merge, and GitHub's own secret scanning isn't included. Should the skill recommend a public repo or a paid plan, or accept that only the hooks and an optional CI result protect a private one? In that case, the skill also can't show that a failing check blocks the merge.
-- **Gaps in the TypeScript preset.** The configuration it starts from has a linter only for a web app, and no formatter. Which tools fill the gaps for every kind of TypeScript part?
+None. The two raised here, private repos and the gaps in the TypeScript preset, were settled while planning the LLD.
 
 ## Verified by
 
