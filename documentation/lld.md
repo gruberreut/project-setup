@@ -56,7 +56,7 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 | 5 | **Check what the plan depends on** | Every tool the chosen stacks need is installed, and any secret found in old commits is settled |
 | 6 | **Plan** | The user approved the plan, and it's saved |
 | 7 | **Carry out the plan** | Every step in the saved plan is ticked |
-| 8 | **Finish** | The user has the link to the open PR, and chose whether to delete the saved plan |
+| 8 | **Finish** | The user has the link to the open PR, chose whether to delete the saved plan, and then got the closing message with the two ways to go on |
 
 **Steps 1 to 3 are quick.** Their scripts run together, and the user gets one short message, plus a question only where one is needed. Slower checks wait until after the interview.
 
@@ -67,6 +67,15 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 - **Can't check or can't update:** it says so in one line and goes on.
 
 It never comments on the clone's branch or uncommitted changes.
+
+**The closing message** comes last, after the user chose whether to delete the saved plan, so nothing follows the two ways to go on:
+
+1. Review and merge the open PR.
+2. Then, in a new session, so the project's agent guide is loaded, do one of two things:
+   - **Start building:** ask "what's next?". The message names the task this will give.
+   - **Add ideas:** list whatever comes to mind, in any order. The agent turns them into tasks, following `tasks/README.md`.
+
+Before sending it, the skill runs `task-index.mjs`. In a new project, the first task listed must be a step of the MVP. If it isn't, the skill corrects the task files in the open PR. When a part was added, the message names whatever the project's own task list gives.
 
 ## Prerequisites
 
@@ -154,6 +163,7 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 | 7 | The project's name, and the name of its GitHub repo if there's none yet | Creating the repo, which is public |
 
 - **What can wait becomes a task.** That includes ideas mentioned in passing and parts for later: "a mobile app someday" becomes a low-priority task to add that part with the skill, and the HLD lists it as postponed.
+- **The MVP becomes `p1` tasks,** small enough for one PR each, with "Blocked by" where one needs another. The first is usually the LLD of the first feature, since design comes before code. What can wait is `p3`.
 - **If the project is past its MVP,** topic 2 asks about the next milestone.
 - **Tools aren't asked about.** The plan proposes them with reasons, and the user changes them there.
 - **Folders aren't asked about.** A part goes in `apps/<name>`, or `packages/<name>` for a library other parts use. This holds even for a single part, so adding a second never moves the first.
@@ -185,7 +195,7 @@ It holds, in this order:
 | 5. Create the GitHub repo if there's none, and push the setup | CI passes on `main` |
 | 6. Turn on the rules for `main` | GitHub lists them as active |
 | 7. Open the throwaway PR | GitHub blocked its merge, and the PR and its branch are gone |
-| 8. Open the first real PR, with the draft HLD and task files | The PR is open for the user to review |
+| 8. Open the first real PR, with the draft HLD and task files | The PR is open for the user to review, and the first task that `task-index.mjs` lists is a step of the MVP |
 
 The workflow is written in step 1, because the agent guide mentions it and each part needs a job in it. Its jobs only call the parts' commands, so it doesn't need them to exist yet. A missing workflow therefore always fails the CI job check.
 
@@ -327,7 +337,7 @@ Paths on the left are in `starting-files/`.
 
 | From | To | What changes before it ships |
 |---|---|---|
-| `scripts/tasks/*` | the same | The bug number comes from the settings file, where today it's always 10, and is refused for any other task. Support for the old `TASKS-DONE.md` archive and its `Type:` lines is removed |
+| `scripts/tasks/*` | the same | The bug number comes from the settings file, where today it's always 10, and is refused for any other task. Support for the old `TASKS-DONE.md` archive and its `Type:` lines is removed. `p3` tasks are offered only when no `p1` or `p2` is ready in any category. A task's blockers get its priority or a higher one, which the agent sets when it creates the task or changes its priority |
 | `scripts/next-number.sh` and its test | the same | Reads the bug number from the settings file, and skips it for other tasks |
 | `scripts/decisions/*` | the same | Reads parts from the settings file. The line about older decisions is removed |
 | `scripts/check-doc-paths.mjs` and its test | the same | Reads its folders and exceptions from the settings file. Checks `.githooks/` for section pointers |
@@ -364,7 +374,7 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 |---|---|---|
 | `root-AGENTS.md` | `AGENTS.md` | The parts table, commands and project name. The naming rule about the original product is removed |
 | `root-CLAUDE.md` | `CLAUDE.md` | The parts' guides. The line about hooks refers to `.githooks/` |
-| `tasks/README.md` | the same | The bug number. Nothing about the original archive |
+| `tasks/README.md` | the same | The bug number. Nothing about the original archive. A rule for turning a list of ideas into tasks |
 | `guidelines/NAMING.md` | the same | General examples |
 | `guidelines/FINISHING_A_BRANCH.md` | the same | How to try the app, written for the project. Runs `check-all.sh` for the changed parts before the push |
 | `dot-github/pull_request_template.md` | the same | None beyond wording |

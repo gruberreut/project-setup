@@ -61,6 +61,21 @@ test("stops at the first category with a ready section, and goes past a fully bl
   assert.deepEqual(shownNumbers(output), ["0.12", "50"]);
 });
 
+test("offers low-priority sections only when nothing more important is ready", () => {
+  const bodies = {
+    "tech/p3-40-tech-a": OPEN_ITEM,
+    "feature/p1-41-feature-b": OPEN_ITEM,
+    "feature/p3-42-feature-c": OPEN_ITEM,
+  };
+  const output = indexOf(bodies);
+  assert.deepEqual(shownNumbers(output), ["41", "42"]);
+  assert.match(output, /tech: 1 open, 1 ready to start\n {2}1 more, shown with --all/);
+  assert.deepEqual(shownNumbers(indexOf(bodies, { showAll: true })), ["40", "41", "42"]);
+
+  const { "feature/p1-41-feature-b": _, ...onlyLowPriority } = bodies;
+  assert.deepEqual(shownNumbers(indexOf(onlyLowPriority)), ["40"]);
+});
+
 test("the limit counts ready sections, so blocked ones never hide the work", () => {
   const bodies = {
     "tech/p1-20-tech-a": blockedBy(22),

@@ -43,7 +43,7 @@ Production code defines correct behaviour; tests verify it. When a test fails, f
 
 ## Task Tracking
 
-- **Choosing work:** run `node scripts/tasks/task-index.mjs`. Take what is under "due now", else the first unblocked section, unless the user picks another, and read only that file. Before a feature, do the open `bug` and `tech` sections in the same area (`--all`), or ask the user.
+- **Choosing work:** run `node scripts/tasks/task-index.mjs`. Take what is under "due now", else the first unblocked section, unless the user picks another, and read only that file. Before a feature, do the open p1 and p2 `bug` and `tech` sections in the same area (`--all`), or ask the user.
 - **Task files:** follow `tasks/README.md` § Rules to create, number, reference or archive one.
 - **Templates:** a new design doc, architecture page or task section starts as a copy of its template in `documentation/templates/`.
 - **Every PR leaves the repo consistent, or the gap tracked.** In the same PR, tick finished items, reword items the change made out of date, and add work it uncovered. An inconsistency may stay only when a task item records closing it.

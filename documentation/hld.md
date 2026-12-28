@@ -86,6 +86,14 @@ The interview asks only what's needed to set up the smallest version worth using
 
 **Rejected:** a deep interview that settles the whole design first. It takes long, and a design is easier to discuss in the draft HLD.
 
+### The setup ends with a next step
+
+The skill's last message tells the user to merge the open PR, then offers two ways to go on: ask "what's next?" and get the next step of the MVP, or list ideas and have them added as tasks. Low-priority tasks are offered only when nothing more important is ready.
+
+**Why:** a finished setup with no next step is easy to leave there. The task list orders categories before priorities, so without the exception, a postponed technical task would come before the MVP's first feature.
+
+**Rejected:** marking every postponed task as blocked by the MVP. Each new idea would need that line too, and one that lacks it would silently come first.
+
 ### The approved plan is saved, so an interrupted setup can continue
 
 Right after the user approves the plan, the skill saves it as a file in the project, with its steps as a checklist, and ticks each step once its result is confirmed. When it continues from that file, it first checks that the ticked steps are still true, since files may have changed in between. The file is kept out of git, since what matters later is in the decision records, task files and settings. It's the only file the skill leaves about its own work, and when the setup ends, the skill offers to delete it. A kept plan with every step ticked counts as finished, so the skill doesn't offer to continue it.
@@ -235,7 +243,7 @@ The skill is built and tested in Claude Code first. Each step says what must be 
 6. It shows that each command and hook fails when it should.
 7. It puts the setup on `main`, waits for CI to pass there, and turns on the rules that protect it.
 8. It shows that a failing check blocks a merge, with a throwaway PR that it then closes.
-9. It opens the first real PR, with a draft of the app's first HLD and its task files, and leaves it for the user to review. It then offers to delete the saved plan.
+9. It opens the first real PR, with a draft of the app's first HLD and its task files, and leaves it for the user to review. It then offers to delete the saved plan, and says how to go on: ask "what's next?" or list ideas for tasks.
 
 **A new part in an existing project**
 
