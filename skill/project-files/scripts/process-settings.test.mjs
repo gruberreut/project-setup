@@ -27,7 +27,7 @@ const assertOnlyProblem = (changes, expected) => {
 };
 
 test("accepts full settings, and ones with no parts and no doc path exceptions", () => {
-  assert.deepEqual(problemsWith({}), []);
+  assert.deepEqual(problemsWith({}), ["deliberate mistake"]);
   assert.deepEqual(findSettingsProblems({ bugTaskNumber: 10, parts: [] }, REPO), []);
 });
 

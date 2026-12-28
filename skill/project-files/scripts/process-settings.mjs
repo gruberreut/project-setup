@@ -122,3 +122,5 @@ function main() {
 }
 
 if (import.meta.main) main();
+
+// See § 71.
