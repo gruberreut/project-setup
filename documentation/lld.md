@@ -56,7 +56,7 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 | 5 | **Check what the plan depends on** | Every tool the chosen stacks need is installed, and any secret found in old commits is settled |
 | 6 | **Plan** | The user approved the plan, and it's saved |
 | 7 | **Carry out the plan** | Every step in the saved plan is ticked |
-| 8 | **Finish** | The user has the link to the open PR, knows the two ways to go on, and chose whether to delete the saved plan |
+| 8 | **Finish** | The user has the link to the open PR, chose whether to delete the saved plan, and then got the closing message with the two ways to go on |
 
 **Steps 1 to 3 are quick.** Their scripts run together, and the user gets one short message, plus a question only where one is needed. Slower checks wait until after the interview.
 
@@ -68,7 +68,7 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 
 It never comments on the clone's branch or uncommitted changes.
 
-**The closing message** ends the setup with something to do, not only a summary:
+**The closing message** comes last, after the user chose whether to delete the saved plan, so nothing follows the two ways to go on:
 
 1. Review and merge the open PR.
 2. Then, in a new session, so the project's agent guide is loaded, do one of two things:
