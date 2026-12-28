@@ -8,7 +8,7 @@ High-level design: [`hld.md`](hld.md).
 
 The HLD says what the skill does and why. This document settles the details needed to build it: the skill's files, its steps, what each project receives, and how all of it is tested. Nothing is built until it's approved.
 
-Starting a new project is the main use case. Adding a part to an existing project is supported, but its rare cases stop with an explanation instead of being handled.
+Starting a new project is the main use case. A part can also be added to a project that already has the process. Some situations aren't supported yet: the skill explains why it stops, and support may be added later.
 
 Tool facts below were checked against current documentation and package registries on 2026-12-28.
 

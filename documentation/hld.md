@@ -6,7 +6,7 @@ Status: approved
 
 A way of working with an AI agent grew while one application was being built: task files, decision records, design docs, a branch and PR flow, checks that block mistakes, and skills that turn feedback into lasting guards. Little of it is about that application. The same process would help any project from its first day, but it could only be reused by copying files by hand and removing what was specific to the original.
 
-This design is for a personal skill that sets up a new application project with that process, on any stack, or adds a part to a project that already has it. Starting a new project is the main use case. Adding a part is supported, but its rare cases stop with an explanation instead of being handled.
+This design is for a personal skill that sets up a new application project with that process, on any stack, or adds a part to a project that already has it. Starting a new project is the main use case. A part can also be added to a project that already has the process. Some situations aren't supported yet: the skill explains why it stops, and support may be added later.
 
 **Existing public skills.** The closest found in December 2026 is `ai-literacy-superpowers`, a plugin that also sets up agent guides, hooks and CI. It's much broader (41 skills, by its README) and brings its own method and vocabulary. Several community skills named `harness-engineering` set up agent guides and checks, but none was found that covers this whole process. Adopting one would mean replacing a process already proven in use. One idea is shared: comparing a project's files with the current template.
 
