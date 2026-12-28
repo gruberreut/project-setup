@@ -17,7 +17,7 @@ Most of the work is done with an AI agent, which has to find the next task, read
 ## Decision
 
 - One file per task, in its category's folder. The file name holds the priority, number, category and topic.
-- Work is chosen in a fixed order: bugs, then the AI process, then technical work, then features. Bugs and process gaps affect everything built after them.
+- Work is chosen in a fixed order: bugs, then the AI process, then technical work, then features. Bugs and process gaps affect everything built after them. Low-priority (`p3`) tasks of every category come last, or a postponed technical task would come before the feature the project needs next.
 - `scripts/tasks/task-index.mjs` prints what's ready to start. A finished task moves to `tasks/done/`.
 - Numbers are never reused, so code, docs and PRs can refer to them.
 

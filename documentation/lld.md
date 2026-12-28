@@ -337,7 +337,7 @@ Paths on the left are in `starting-files/`.
 
 | From | To | What changes before it ships |
 |---|---|---|
-| `scripts/tasks/*` | the same | The bug number comes from the settings file, where today it's always 10, and is refused for any other task. Support for the old `TASKS-DONE.md` archive and its `Type:` lines is removed. `p3` tasks are offered only when no `p1` or `p2` is ready in any category |
+| `scripts/tasks/*` | the same | The bug number comes from the settings file, where today it's always 10, and is refused for any other task. Support for the old `TASKS-DONE.md` archive and its `Type:` lines is removed. `p3` tasks are offered only when no `p1` or `p2` is ready in any category. A task's blockers get its priority or a higher one, which the agent sets when it creates the task or changes its priority |
 | `scripts/next-number.sh` and its test | the same | Reads the bug number from the settings file, and skips it for other tasks |
 | `scripts/decisions/*` | the same | Reads parts from the settings file. The line about older decisions is removed |
 | `scripts/check-doc-paths.mjs` and its test | the same | Reads its folders and exceptions from the settings file. Checks `.githooks/` for section pointers |

@@ -72,7 +72,8 @@ test("offers low-priority sections only when nothing more important is ready", (
   assert.match(output, /tech: 1 open, 1 ready to start\n {2}1 more, shown with --all/);
   assert.deepEqual(shownNumbers(indexOf(bodies, { showAll: true })), ["40", "41", "42"]);
 
-  assert.deepEqual(shownNumbers(indexOf({ ...bodies, "feature/p1-41-feature-b": blockedBy(40) })), ["40"]);
+  const { "feature/p1-41-feature-b": _, ...onlyLowPriority } = bodies;
+  assert.deepEqual(shownNumbers(indexOf(onlyLowPriority)), ["40"]);
 });
 
 test("the limit counts ready sections, so blocked ones never hide the work", () => {

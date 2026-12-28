@@ -20,7 +20,7 @@ A directory exists once it has its first file.
 
 **What's next?** `node scripts/tasks/task-index.mjs` prints the tasks to choose from, with their open items and what blocks them; `--all` prints every open task.
 
-- **Change a priority:** rename the file (`git mv`), e.g. `p2-…` to `p1-…`.
+- **Change a priority:** rename the file (`git mv`), e.g. `p2-…` to `p1-…`, and raise the tasks it waits for to match.
 - **Make a task wait:** add a line `**Blocked by:** § N`, or `**Not before:** YYYY-MM-DD`.
 - **Add a task:** copy [`documentation/templates/task-section.md`](../documentation/templates/task-section.md), with its number from `scripts/next-number.sh section` (or `bug`).
 - **Add several ideas at once:** list them in any order, and the agent follows [Rules](#rules) § Lists of ideas.
@@ -39,7 +39,7 @@ How work is chosen and kept consistent is in [`AGENTS.md`](../AGENTS.md) § Task
 **File format.** The name is `p<1|2|3>-<N>-<category>-<slug>.md`, and the first line is the heading: ``## N. Title (`slug`)``, or `### {{BUG_TASK_NUMBER}}.N Title` for a bug.
 
 - **Priority** is only in the file name: p1 high, p2 normal, p3 low or deferred. It ranks a section within its category. The category order comes first, except that p3 sections wait until no p1 or p2 is ready in any category.
-- **Order:** a section that must wait for others has a line `**Blocked by:** § N, § M`, with the explanation on the next line.
+- **Order:** a section that must wait for others has a line `**Blocked by:** § N, § M`, with the explanation on the next line. Each of those has the same priority or a higher one, or it would hold this section up. When you create a section or change its priority, raise the ones it waits for to match, and the ones they wait for.
 - **Dates:** a recurring check is a p1 section per run, with a line `**Not before:** YYYY-MM-DD`. Its last item creates the section for the next run.
 - **Numbers** are never reused. Take the next one from `scripts/next-number.sh section` or `bug`, which also counts the ones on open PRs.
 
