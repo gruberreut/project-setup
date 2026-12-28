@@ -53,7 +53,12 @@ const listDirsThatCanBeEmpty = (parts) => [
   ...parts.map(decisionsFolderOf),
 ];
 
-const FILE_EXTENSION = /[^/]\.(md|mdx|ts|tsx|js|mjs|cjs|css|html|json|ya?ml|sh|sql)$/;
+const FILE_EXTENSIONS = [
+  ...["md", "mdx", "txt", "json", "yml", "yaml", "toml", "xml", "sql", "sh"],
+  ...["ts", "tsx", "js", "jsx", "mjs", "cjs", "vue", "svelte", "html", "css", "scss"],
+  ...["py", "go", "rs", "java", "kt", "kts", "swift", "dart", "rb", "php", "cs", "c", "h", "cpp", "hpp", "ex", "exs", "gradle"],
+];
+const FILE_EXTENSION = new RegExp(String.raw`[^/]\.(?:${FILE_EXTENSIONS.join("|")})$`);
 const LINE_REFERENCE_OR_ANCHOR = /((:\d+(-\d+)?)+|#.*)$/;
 const PLACEHOLDER_OR_GLOB = /[<>{}*$~]/;
 
@@ -143,6 +148,9 @@ function startsWithHeading(textAfterSign, headings) {
   });
 }
 
+/** The extra files that the check would skip silently: ignored by git, or written with other capitals than the real name. */
+export const findUncheckedExtraFiles = (extraFiles, repoFiles) => extraFiles.filter((file) => !repoFiles.includes(file));
+
 /** @param docs [{ file, text }], @param markdownFiles [{ file, text }] every Markdown file a pointer may name */
 export function findStaleSections(docs, markdownFiles) {
   const headingsByFile = new Map(markdownFiles.map(({ file, text }) => [file, headingsOf(text)]));
@@ -171,6 +179,12 @@ function main() {
   const repoFiles = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
     .split("\0")
     .filter((file) => file && existsSync(file));
+  const uncheckedFiles = findUncheckedExtraFiles(settings.docPathCheck.extraFiles, repoFiles);
+  if (uncheckedFiles.length) {
+    console.error(`docPathCheck.extraFiles in scripts/process-settings.json names files that git doesn't have under that exact name:\n\n  ${uncheckedFiles.join("\n  ")}`);
+    process.exitCode = 1;
+    return;
+  }
   const readMatching = (patterns, extraFiles = []) =>
     repoFiles
       .filter((file) => extraFiles.includes(file) || patterns.some((pattern) => pattern.test(file)))

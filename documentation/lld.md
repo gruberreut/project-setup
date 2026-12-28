@@ -202,7 +202,7 @@ If `main` already has commits, step 5 goes through a branch and a PR, which the 
 
 ```json
 {
-  "bugTaskNumber": 1,
+  "bugTaskNumber": 0,
   "parts": [
     { "name": "api", "folder": "apps/api" },
     { "name": "web", "folder": "apps/web" }
@@ -220,7 +220,7 @@ If `main` already has commits, step 5 goes through a branch and a PR, which the 
 }
 ```
 
-**`bugTaskNumber`** is the number bugs are filed under: with 1, bugs are `1.1`, `1.2` and so on, and no other task can be number 1. A new project gets 1, so its tasks start at 2. A project that already has tasks but no number for bugs gets the next available one, and a project that has one keeps it.
+**`bugTaskNumber`** is the number bugs are filed under: with 0, bugs are `0.1`, `0.2` and so on, and no other task can be number 0. Every project gets 0 unless it already numbers its bugs another way. Tasks start at 1, so 0 never clashes with a task, and hardly ever with a numbered heading inside one.
 
 | Worked out from it | Used by |
 |---|---|
@@ -232,7 +232,7 @@ If `main` already has commits, step 5 goes through a branch and a PR, which the 
 
 What's the same everywhere stays in the scripts, such as the task categories, and the paths that shipped files name on purpose although they don't exist.
 
-`scripts/process-settings.mjs` reads and checks the file for all the other scripts. It stops with a message that names the entry when the file is missing or isn't valid JSON, a key is unknown, a folder doesn't exist, a name or folder is used twice, a reason is missing, `bugTaskNumber` isn't a positive whole number, or a part has a reserved name (`process`, `process-checks`, `secret-scan`, `all-checks-passed`). Part names are lowercase words joined by hyphens.
+`scripts/process-settings.mjs` reads and checks the file for all the other scripts. It stops with a message that names the entry when the file is missing or isn't valid JSON, a key is unknown, a folder or a file doesn't exist, a name or folder is used twice, a reason is missing, `bugTaskNumber` isn't 0 or a higher whole number, or a part has a reserved name (`process`, `process-checks`, `secret-scan`, `all-checks-passed`). Part names are lowercase words joined by hyphens.
 
 ## Commands and git hooks
 

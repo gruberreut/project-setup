@@ -18,7 +18,7 @@ const copyScriptsTo = (repo, bugTaskNumber) => {
 };
 
 /** Runs the script in a new repo with these files uncommitted, and others only on another branch of its remote. */
-const nextNumber = (kind, { workingTree = [], remoteBranch = [], bugTaskNumber = 1 }) => {
+const nextNumber = (kind, { workingTree = [], remoteBranch = [], bugTaskNumber = 0 }) => {
   const root = mkdtempSync(path.join(tmpdir(), "next-number-"));
   const remote = path.join(root, "remote");
   const clone = path.join(root, "clone");
@@ -50,32 +50,32 @@ const nextNumber = (kind, { workingTree = [], remoteBranch = [], bugTaskNumber =
 const FILES = [
   "tasks/tech/p2-9-tech-a.md",
   "tasks/done/12-feature-archived.md",
-  "tasks/bug/p1-1.9-bug-a.md",
-  "tasks/done/1.10-bug-archived.md",
+  "tasks/bug/p1-0.9-bug-a.md",
+  "tasks/done/0.10-bug-archived.md",
   "documentation/decisions/0008-a.md",
   "apps/shop/decisions/0009-b.md",
 ];
 
 test("each kind has its own numbers and format, across all its folders", () => {
   assert.equal(nextNumber("section", { workingTree: FILES }), "13");
-  assert.equal(nextNumber("bug", { workingTree: FILES }), "1.11");
+  assert.equal(nextNumber("bug", { workingTree: FILES }), "0.11");
   assert.equal(nextNumber("decision", { workingTree: FILES }), "0010");
 });
 
 test("counts a number taken only on another remote branch", () => {
   assert.equal(nextNumber("section", { workingTree: FILES, remoteBranch: ["tasks/tech/p1-20-tech-b.md"] }), "21");
-  assert.equal(nextNumber("bug", { workingTree: FILES, remoteBranch: ["tasks/bug/p1-1.30-bug-b.md"] }), "1.31");
+  assert.equal(nextNumber("bug", { workingTree: FILES, remoteBranch: ["tasks/bug/p1-0.30-bug-b.md"] }), "0.31");
   assert.equal(nextNumber("decision", { workingTree: FILES, remoteBranch: ["apps/orders/decisions/0040-c.md"] }), "0041");
 });
 
-test("starts at the first free number when there are no files of that kind", () => {
-  assert.equal(nextNumber("section", {}), "2");
-  assert.equal(nextNumber("bug", {}), "1.1");
+test("starts at 1 when there are no files of that kind", () => {
+  assert.equal(nextNumber("section", {}), "1");
+  assert.equal(nextNumber("bug", {}), "0.1");
   assert.equal(nextNumber("decision", {}), "0001");
 });
 
 test("follows the bug number in the settings file, and never gives it to another task", () => {
-  const workingTree = ["tasks/tech/p2-9-tech-a.md", "tasks/bug/p2-10.4-bug-b.md", "tasks/bug/p2-1.7-bug-c.md"];
+  const workingTree = ["tasks/tech/p2-9-tech-a.md", "tasks/bug/p2-10.4-bug-b.md", "tasks/bug/p2-0.7-bug-c.md"];
   assert.equal(nextNumber("section", { workingTree, bugTaskNumber: 10 }), "11");
   assert.equal(nextNumber("bug", { workingTree, bugTaskNumber: 10 }), "10.5");
   assert.equal(nextNumber("section", { bugTaskNumber: 10 }), "1");
@@ -93,7 +93,7 @@ test("works without a remote, and says nothing about it", (t) => {
   const repo = mkdtempSync(path.join(tmpdir(), "next-number-no-remote-"));
   t.after(() => rmSync(repo, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet", repo]);
-  copyScriptsTo(repo, 1);
+  copyScriptsTo(repo, 0);
   const { stdout, stderr } = spawnSync("bash", [path.join(repo, "scripts/next-number.sh"), "section"], { encoding: "utf8" });
-  assert.deepEqual([stdout, stderr], ["2\n", ""]);
+  assert.deepEqual([stdout, stderr], ["1\n", ""]);
 });

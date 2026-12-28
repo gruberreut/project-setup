@@ -57,7 +57,7 @@ function findBlockingLoops(sections) {
 
 /**
  * @param taskFiles [{ file, text }], as returned by readTaskFiles
- * @param bugTaskNumber the number bugs are filed under: with 1, bugs are 1.1, 1.2 and so on
+ * @param bugTaskNumber the number bugs are filed under: with 0, bugs are 0.1, 0.2 and so on
  * @returns { sections, problems }. Each problem is a message naming a file that
  * doesn't follow the format.
  */
@@ -95,7 +95,11 @@ export function parseTaskSections(taskFiles, bugTaskNumber) {
 
     const title = lines[0].match(sectionHeading)?.[3];
     if (headingNumber(lines[0]) !== number) report(`the first line isn't the heading of § ${number}`);
-    const extraHeading = lines.slice(1).map(headingNumber).find(Boolean);
+    // Outside a bug's file, a heading such as "### 10.1 Setup" is an ordinary subheading.
+    const extraHeading = lines
+      .slice(1)
+      .map(headingNumber)
+      .find((other) => other && (category === "bug" || !other.includes(".")));
     if (extraHeading) report(`also holds § ${extraHeading}; each section has its own file`);
 
     const blockedBy = [];

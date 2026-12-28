@@ -4,7 +4,7 @@ import { parseTaskSections } from "./task-sections.mjs";
 import { formatTaskIndex } from "./task-index.mjs";
 
 const TODAY = "2027-01-15";
-const BUG_TASK_NUMBER = 1;
+const BUG_TASK_NUMBER = 0;
 const OPEN_ITEM = "\n- [ ] One\n";
 const blockedBy = (...numbers) => `\n**Blocked by:** ${numbers.map((number) => `§ ${number}`).join(", ")}\n${OPEN_ITEM}`;
 
@@ -42,23 +42,23 @@ test("shows a section's priority, title, open items, blockers and file", () => {
   );
 });
 
-test("orders by priority, then by number, with 1.9 before 1.12", () => {
+test("orders by priority, then by number, with 0.9 before 0.12", () => {
   const output = indexOf({
-    "bug/p2-1.12-bug-a": OPEN_ITEM,
-    "bug/p2-1.9-bug-b": OPEN_ITEM,
-    "bug/p3-1.1-bug-c": OPEN_ITEM,
-    "bug/p1-1.20-bug-d": OPEN_ITEM,
+    "bug/p2-0.12-bug-a": OPEN_ITEM,
+    "bug/p2-0.9-bug-b": OPEN_ITEM,
+    "bug/p3-0.1-bug-c": OPEN_ITEM,
+    "bug/p1-0.20-bug-d": OPEN_ITEM,
   });
-  assert.deepEqual(shownNumbers(output), ["1.20", "1.9", "1.12", "1.1"]);
+  assert.deepEqual(shownNumbers(output), ["0.20", "0.9", "0.12", "0.1"]);
 });
 
 test("stops at the first category with a ready section, and goes past a fully blocked one", () => {
   const output = indexOf({
-    "bug/p1-1.12-bug-a": blockedBy(50),
+    "bug/p1-0.12-bug-a": blockedBy(50),
     "tech/p2-50-tech-b": OPEN_ITEM,
     "feature/p1-60-feature-c": OPEN_ITEM,
   });
-  assert.deepEqual(shownNumbers(output), ["1.12", "50"]);
+  assert.deepEqual(shownNumbers(output), ["0.12", "50"]);
 });
 
 test("the limit counts ready sections, so blocked ones never hide the work", () => {
@@ -102,12 +102,12 @@ test("a section waiting for its date is hidden, and doesn't count as ready", () 
 
 test("a section whose date has come is printed first, ahead of earlier categories", () => {
   const bodies = {
-    "bug/p1-1.12-bug-a": OPEN_ITEM,
+    "bug/p1-0.12-bug-a": OPEN_ITEM,
     "tech/p1-91-tech-b": `\n**Not before:** 2027-02-01\n${OPEN_ITEM}`,
   };
   const output = indexOf(bodies, { today: "2027-02-01" });
   assert.match(output, /^due now:\n {2}p1 § 91 /);
-  assert.deepEqual(shownNumbers(output), ["91", "1.12"]);
+  assert.deepEqual(shownNumbers(output), ["91", "0.12"]);
 });
 
 test("a section whose date has come isn't due while another section blocks it", () => {

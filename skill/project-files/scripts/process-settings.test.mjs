@@ -11,7 +11,7 @@ const REPO = {
   hasFile: (file) => file === "documentation/ONBOARDING.md",
 };
 const SETTINGS = {
-  bugTaskNumber: 1,
+  bugTaskNumber: 0,
   parts: [{ name: "shop", folder: "apps/shop" }, { name: "orders", folder: "apps/orders" }],
   docPathCheck: {
     extraFiles: ["documentation/ONBOARDING.md"],
@@ -42,7 +42,7 @@ test("reports an unknown key at every level", () => {
 });
 
 test("reports a missing or invalid bug number", () => {
-  for (const bugTaskNumber of [undefined, 0, 1.5, "1"]) assertOnlyProblem({ bugTaskNumber }, /bugTaskNumber isn't a whole number/);
+  for (const bugTaskNumber of [undefined, -1, 1.5, "1"]) assertOnlyProblem({ bugTaskNumber }, /bugTaskNumber isn't 0 or a higher whole number/);
 });
 
 test("reports a part's invalid, reserved or repeated name", () => {
@@ -85,7 +85,7 @@ test("a script stops with a clear message when the file is missing, isn't JSON o
     if (content !== undefined) writeFileSync(path.join(repoRoot, "scripts/process-settings.json"), content);
     return spawnSync(process.execPath, [path.join(repoRoot, "scripts/process-settings.mjs"), "--bug-task-number"], { encoding: "utf8" });
   };
-  for (const [content, expected] of [[undefined, /doesn't exist/], ["{", /can't be read as JSON/], ['{"bugTaskNumber":0,"parts":[]}', /has problems:\n\n {2}bugTaskNumber/]]) {
+  for (const [content, expected] of [[undefined, /doesn't exist/], ["{", /can't be read as JSON/], ['{"bugTaskNumber":-1,"parts":[]}', /has problems:\n\n {2}bugTaskNumber/]]) {
     const { status, stderr } = readBugTaskNumber(content);
     assert.equal(status, 1);
     assert.match(stderr, expected);

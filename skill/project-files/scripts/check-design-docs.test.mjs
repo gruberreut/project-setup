@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { findDesignDocProblems, readDesignDocs } from "./check-design-docs.mjs";
 
-const SECTION_NUMBERS = new Set(["30", "56", "1.11"]);
+const SECTION_NUMBERS = new Set(["30", "56", "0.11"]);
 
 const problemsIn = (openingLines, file = "topic/hld.md") =>
   findDesignDocProblems([{ file, text: `# Title\n\n${openingLines}\n\n## Context\n` }], SECTION_NUMBERS);
@@ -13,11 +13,11 @@ const problemsIn = (openingLines, file = "topic/hld.md") =>
 test("accepts one or several sections, bugs included, and both statuses", () => {
   assert.deepEqual(problemsIn("Tracked in: § 56\n\nStatus: draft"), []);
   assert.deepEqual(problemsIn("Tracked in: § 56, § 30\n\nStatus: approved", "topic/lld.md"), []);
-  assert.deepEqual(problemsIn("Tracked in: § 56, § 1.11\n\nStatus: draft"), []);
+  assert.deepEqual(problemsIn("Tracked in: § 56, § 0.11\n\nStatus: draft"), []);
 });
 
 test("reports a section that doesn't exist", () => {
-  assert.deepEqual(problemsIn("Tracked in: § 1.99\n\nStatus: draft"), ["topic/hld.md: tracked in § 1.99, which doesn't exist"]);
+  assert.deepEqual(problemsIn("Tracked in: § 0.99\n\nStatus: draft"), ["topic/hld.md: tracked in § 0.99, which doesn't exist"]);
   assert.deepEqual(problemsIn("Tracked in: § 56, § 99\n\nStatus: draft"), ["topic/hld.md: tracked in § 99, which doesn't exist"]);
 });
 

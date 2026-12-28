@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prints the next free number for a new file:
-#   section   a task section, e.g. 103; never the number kept for bugs
-#   bug       a known bug, e.g. 1.25, under the bug number in scripts/process-settings.json
+#   section   a task section, e.g. 103; never the bug number
+#   bug       a known bug, e.g. 0.25, under the bug number in scripts/process-settings.json
 #   decision  a decision record, as four digits; every decisions/ folder shares them
 # It reads the numbers in the file names, in the working tree and on every remote
 # branch, so a number already taken on an open PR's branch isn't handed out again.

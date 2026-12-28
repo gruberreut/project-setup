@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findStalePaths, findStaleSections } from "./check-doc-paths.mjs";
+import { findStalePaths, findStaleSections, findUncheckedExtraFiles } from "./check-doc-paths.mjs";
 
 const SETTINGS = {
   parts: [{ name: "orders", folder: "apps/orders" }],
@@ -26,6 +26,15 @@ test("reports a missing path with its file and line", () => {
     { file: "CLAUDE.md", line: 2, path: "apps/orders/gone.ts" },
   ]);
   assert.deepEqual(stalePathsIn("`gone.ts` `gone/` `apps/gone`"), ["gone.ts", "gone/", "apps/gone"]);
+});
+
+test("recognizes source files of any common stack", () => {
+  const paths = ["src/gone.py", "gone.go", "gone.rs", "App/Gone.swift", "gone.kt", "pyproject.toml"];
+  assert.deepEqual(stalePathsIn(paths.map((file) => `\`${file}\``).join(" ")), paths);
+});
+
+test("finds extra files that git doesn't have under that exact name", () => {
+  assert.deepEqual(findUncheckedExtraFiles(["CLAUDE.md", "Claude.md", "ignored.md"], REPO_FILES), ["Claude.md", "ignored.md"]);
 });
 
 test("a path from the repo root must match exactly, not just the end of another path", () => {

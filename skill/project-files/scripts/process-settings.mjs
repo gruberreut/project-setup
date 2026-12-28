@@ -49,7 +49,7 @@ export function findSettingsProblems(settings, repo) {
   };
 
   reportUnknownKeys(settings, ["bugTaskNumber", "parts", "docPathCheck"], "");
-  if (!Number.isInteger(settings.bugTaskNumber) || settings.bugTaskNumber < 1) problems.push("bugTaskNumber isn't a whole number of at least 1");
+  if (!Number.isInteger(settings.bugTaskNumber) || settings.bugTaskNumber < 0) problems.push("bugTaskNumber isn't 0 or a higher whole number");
 
   const names = new Set();
   const folders = new Set();

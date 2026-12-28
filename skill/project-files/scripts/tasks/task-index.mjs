@@ -18,7 +18,7 @@ const DEFAULT_LIMIT = 5;
 
 const isOpen = (section) => !section.isArchived && !isFullyTicked(section);
 
-// Compares 1.9 and 1.12 as numbers with two parts, not as decimals.
+// Compares 0.9 and 0.12 as numbers with two parts, not as decimals.
 function compareByPriorityThenNumber(a, b) {
   const [aMain, aSub = 0] = a.number.split(".").map(Number);
   const [bMain, bSub = 0] = b.number.split(".").map(Number);
