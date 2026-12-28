@@ -41,6 +41,7 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 
 - It refuses to overwrite a file that exists, and lists the ones it skipped. The plan already says what happens to each of them.
 - Some files have a neutral name here, because Claude Code's documentation doesn't say whether a `SKILL.md` or `AGENTS.md` nested in a skill is loaded as a real one. The script restores the names: `AGENTS.template.md` becomes `AGENTS.md`, the same for `CLAUDE.md` and `SKILL.md`, and a `dot-` folder gets its dot.
+- It gives each process decision record the next available number, after any the project already has.
 - A gap is written `{{PROJECT_NAME}}`: capitals and underscores, with no spaces, which can't be confused with GitHub's `${{ … }}`. After the gaps are filled, `copy-files.mjs --check-gaps` fails if any is left.
 
 ## Steps
@@ -49,12 +50,14 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 |---|---|---|
 | 1 | **Check for a newer version** | The skill is current, or the user chose to go on, or it couldn't be checked |
 | 2 | **Check the prerequisites** | Everything needed is installed and logged in |
-| 3 | **Look at the folder** | The user knows what was found, and which path is followed |
+| 3 | **Look at the folder and its GitHub repo** | The user knows what was found, and which path is followed |
 | 4 | **Interview** | The user confirmed a short summary of the answers |
-| 5 | **Check what the stacks need** | Every tool the chosen stacks need is installed |
+| 5 | **Check what the plan depends on** | Every tool the chosen stacks need is installed, and any secret found in old commits is settled |
 | 6 | **Plan** | The user approved the plan, and it's saved |
 | 7 | **Carry out the plan** | Every step in the saved plan is ticked |
 | 8 | **Finish** | The user has the link to the open PR, and chose whether to delete the saved plan |
+
+**Steps 1 to 3 are quick.** Their scripts run together, and the user gets one short message, plus a question only where one is needed. Slower checks wait until after the interview.
 
 **The version check** treats the skill like any installed tool. `check-for-update.sh` runs `git fetch` in the clone, without ever waiting for a password, and checks whether the installed version contains the latest `origin/main`.
 
@@ -79,7 +82,7 @@ It never comments on the clone's branch or uncommitted changes.
 
 Tools are installed only after the user agrees to the exact command. Logging in is always the user's step.
 
-A chosen stack may need more, or a newer Node. Step 5 checks that before any file is created.
+A chosen stack may need more, or a newer Node. Step 5 checks that before the plan.
 
 ## Looking at the folder
 
@@ -89,7 +92,22 @@ A chosen stack may need more, or a newer Node. Step 5 checks that before any fil
 2. **No application code:** set up a new project. Documents, task files, a README, a license or an empty git repo don't count as code. When it's unclear, the agent asks.
 3. **Code:** run the fit check.
 
-**A connected GitHub repo that's private** stops the skill on any path, with a message that private repos aren't supported yet.
+### The GitHub repo
+
+If the folder isn't connected to a GitHub repo, the skill asks whether the project already has one:
+
+| Answer | What happens |
+|---|---|
+| **No** | The skill offers to create it. Its name is settled in the interview, the plan lists it, and it's created when the setup is pushed. A folder without git gets `git init` after the plan is approved |
+| **Yes, and the folder is empty** | The skill offers to clone the repo into it, then looks at the folder again |
+| **Yes, and the folder has files** | The skill compares them with the repo's files, using a temporary clone outside the project, and shows what differs. The plan says how they're brought together, and the user decides on each file that differs |
+| **Yes, and the folder has its own git history, unrelated to the repo's** | The skill stops and explains, because joining two histories is risky |
+
+A private repo stops the skill. Cloning into the folder is the one change made before the plan is approved, so it needs its own OK.
+
+### Secrets in old commits
+
+If there are already commits, Gitleaks scans the whole history after the interview, before the plan. The CI job scans it all too, and would otherwise fail on every PR. The skill shows each finding, without the secret itself, and goes on only once the user says that it's a false alarm or that the secret was revoked. The plan then lists those findings in `.gitleaksignore`. Otherwise the skill stops and says what to do.
 
 ### Fit check
 
@@ -105,8 +123,8 @@ A final job can wait only for jobs in its own workflow, which is why split workf
 
 **Fits, with gaps**, if nothing above applies but something is missing:
 
-- **Required for a new part:** the settings file with the scripts that read it, the git hooks, the secret scan, the final CI job, and the rules on `main`. If the user declines one, the skill stops.
-- **Optional:** the process decision records, or an existing part without its own guide, architecture page or two commands.
+- **Required for a new part:** the settings file with the scripts that read it, the git hooks, the secret scan, the final CI job, and rules on `main` that require exactly `all-checks-passed`. Each existing part also needs its two commands and a CI job with its name, because the hooks and the CI job check cover every part. If the user declines one, the skill stops.
+- **Optional:** the process decision records, or an existing part without its own guide or architecture page.
 
 **Fits**, if nothing is missing.
 
@@ -127,7 +145,7 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 | 4 | What the MVP stores or connects to | Each part's needs, its tests and its CI job |
 | 5 | The stack of each part, one question per part | TypeScript is named as the default, with whether it fits and realistic alternatives |
 | 6 | Anything already decided or required, such as hosting | So the plan doesn't contradict it |
-| 7 | The project's name and its GitHub repo | Creating or connecting the repo, which is public |
+| 7 | The project's name, and the name of its GitHub repo if there's none yet | Creating the repo, which is public |
 
 - **What can wait becomes a task.** That includes ideas mentioned in passing and parts for later: "a mobile app someday" becomes a low-priority task to add that part with the skill, and the HLD lists it as postponed.
 - **If the project is past its MVP,** topic 2 asks about the next milestone.
@@ -139,7 +157,7 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 
 ## Saved plan
 
-`project-setup-plan.md`, in the project's root. It's written right after the user approves the plan. In a folder without git, `git init -b main` runs first. It's kept out of git through `.git/info/exclude`, since a line in `.gitignore` would leave a trace of the skill.
+`project-setup-plan.md`, in the project's root. It's written right after the user approves the plan. In a folder without git, `git init -b main` runs first. If the user chose an existing GitHub repo, the folder is connected to it before step 1. The file is kept out of git through `.git/info/exclude`, since a line in `.gitignore` would leave a trace of the skill.
 
 It holds, in this order:
 
@@ -154,20 +172,20 @@ It holds, in this order:
 
 | Step | Done when |
 |---|---|
-| 1. Copy the process files and write the settings file | No gap is left, and `scripts/check-process.sh` passes |
-| 2. Create each part with its tools, guide and architecture page | Each part's `check-all.sh` passes |
-| 3. Write the CI workflow and turn on the hooks | The CI job check passes, and git uses `.githooks/` |
+| 1. Copy the process files, create each part's folder with its agent guide and architecture page, and write the settings file | No gap is left, and `scripts/check-process.sh --before-ci-exists` passes |
+| 2. Set up each part's tools, its two commands and a first source file with a test | Each part's `check-all.sh` passes, and so does `scripts/check-process.sh --before-ci-exists` |
+| 3. Write the CI workflow and turn on the hooks | `scripts/check-process.sh` passes, and git uses `.githooks/` |
 | 4. Show that each check and hook fails when it should | Each introduced mistake was caught, then removed |
-| 5. Create or connect the GitHub repo and push the setup | CI passes on `main` |
+| 5. Create the GitHub repo if there's none, and push the setup | CI passes on `main` |
 | 6. Turn on the rules for `main` | GitHub lists them as active |
 | 7. Open the throwaway PR | GitHub blocked its merge, and the PR and its branch are gone |
 | 8. Open the first real PR, with the draft HLD and task files | The PR is open for the user to review |
 
-The CI job check is part of `check-process.sh`. In step 1 there's no workflow yet, so the script says that it skipped that check. From step 3 on, a missing workflow fails.
+`check-process.sh` includes the CI job check, which fails when the workflow is missing. Only the skill passes `--before-ci-exists`, which skips that check, and only in steps 1 and 2. The hooks and CI never do, so deleting the workflow later can't go unnoticed.
 
 If `main` already has commits, step 5 goes through a branch and a PR, which the user merges before step 6.
 
-**Steps for a new part,** all on one branch: fill the gaps, create the part, add its CI job, show that its checks fail when they should, open the PR, and show with a throwaway PR from the same branch that GitHub blocks a merge. If the project had no rules on `main`, they're turned on once the PR is open, with the user's OK, before the throwaway PR. The skill first says that other open PRs will be blocked until this one is merged and they're updated from `main`.
+**Steps for a new part,** all on one branch: fill the gaps, create the part, add its CI job, show that its checks fail when they should, open the PR, and show with a throwaway PR from the same branch that GitHub blocks a merge. If `main` has no rules, or its rules require other checks, such as one per part, they're created or changed once the PR is open, with the user's OK, before the throwaway PR. The skill first says that other open PRs will be blocked until this one is merged and they're updated from `main`.
 
 **Continuing:** the skill first clears "To clean up", then checks the "Done when" line of every ticked step. If one no longer holds, it unticks the step, tells the user, and redoes it. If the user wants something different from the plan, the skill changes the plan and asks for approval before going on.
 
@@ -177,6 +195,7 @@ If `main` already has commits, step 5 goes through a branch and a PR, which the 
 
 ```json
 {
+  "bugTaskNumber": 1,
   "parts": [
     { "name": "api", "folder": "apps/api" },
     { "name": "web", "folder": "apps/web" }
@@ -194,6 +213,8 @@ If `main` already has commits, step 5 goes through a branch and a PR, which the 
 }
 ```
 
+**`bugTaskNumber`** is the number bugs are filed under: with 1, bugs are `1.1`, `1.2` and so on, and no other task can be number 1. A new project gets 1, so its tasks start at 2. A project that already has tasks but no number for bugs gets the next available one, and a project that has one keeps it.
+
 | Worked out from it | Used by |
 |---|---|
 | A part's decisions are in `<folder>/decisions/` | The decision record scripts |
@@ -204,7 +225,7 @@ If `main` already has commits, step 5 goes through a branch and a PR, which the 
 
 What's the same everywhere stays in the scripts, such as the task categories, and the paths that shipped files name on purpose although they don't exist.
 
-`scripts/process-settings.mjs` reads and checks the file for all the other scripts. It stops with a message that names the entry when the file is missing or isn't valid JSON, a key is unknown, a folder doesn't exist, a name or folder is used twice, a reason is missing, or a part has a reserved name (`process`, `process-checks`, `secret-scan`, `all-checks-passed`). Part names are lowercase words joined by hyphens.
+`scripts/process-settings.mjs` reads and checks the file for all the other scripts. It stops with a message that names the entry when the file is missing or isn't valid JSON, a key is unknown, a folder doesn't exist, a name or folder is used twice, a reason is missing, `bugTaskNumber` isn't a positive whole number, or a part has a reserved name (`process`, `process-checks`, `secret-scan`, `all-checks-passed`). Part names are lowercase words joined by hyphens.
 
 ## Commands and git hooks
 
@@ -232,7 +253,7 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 - **Git tells `pre-push` exactly what's being pushed,** so it checks the right branch. The original hooks could only guess it from the current one. Tags and deleted branches are ignored. Without an `origin/main` to compare with, the task check is skipped.
 - **The fast checks read the working folder,** not only what's staged, so an unfinished change left out of a commit can block it.
 - **A change to a shared library runs only its own fast checks** at commit. CI finds what it breaks in other parts.
-- **The setup's push to `main`** uses `--no-verify`, once.
+- **The setup's push to an empty `main`** uses `--no-verify`, and so does the push of any fix its first CI run needs. This ends when the rules on `main` are turned on.
 - **Branch names and task updates are checked only by the hook.** They keep things tidy but don't protect the code.
 
 **One reminder stays in Claude Code:** `.claude/hooks/remind-at-commit.mjs` reminds the agent about task files and feedback when it commits, and blocks nothing. It uses Node, so projects don't need `jq`.
@@ -298,8 +319,8 @@ Paths on the left are in `starting-files/`.
 
 | From | To | What changes before it ships |
 |---|---|---|
-| `scripts/tasks/*` | the same | The number 10 is refused for a task, because bugs are numbered `10.N`: a new project would reach it with its tenth task. Support for the old `TASKS-DONE.md` archive and its `Type:` lines is removed |
-| `scripts/next-number.sh` and its test | the same | Skips 10 for tasks |
+| `scripts/tasks/*` | the same | The bug number comes from the settings file, where today it's always 10, and is refused for any other task. Support for the old `TASKS-DONE.md` archive and its `Type:` lines is removed |
+| `scripts/next-number.sh` and its test | the same | Reads the bug number from the settings file, and skips it for other tasks |
 | `scripts/decisions/*` | the same | Reads parts from the settings file. The line about older decisions is removed |
 | `scripts/check-doc-paths.mjs` and its test | the same | Reads its folders and exceptions from the settings file. Checks `.githooks/` for section pointers |
 | `scripts/check-design-docs.mjs` and its test | the same | A project with no design docs yet passes; today the script crashes |
@@ -311,23 +332,21 @@ Paths on the left are in `starting-files/`.
 | New | `scripts/process-settings.mjs`, `check-ci-jobs.mjs`, `check-process.sh`, `list-changed-parts.mjs`, `setup.sh` | With tests |
 | New | `scripts/require-node-version.mjs` | Imported by every script. Stops with a clear message when Node doesn't support `import.meta.main`, where today some scripts do nothing and report success |
 
-**Process decision records.** They're copied to `documentation/decisions/`, dated when the project is set up. Each is short, and gives reasons that hold in any project:
+**Process decision records.** They're copied to `documentation/decisions/`, dated when the project is set up. Each is short, and gives reasons that hold in any project. Their numbers aren't preset: they take the next available ones, in this order, after any records the project already has. Shipped files therefore refer to a record by its title, never by its number:
 
-| Number | Decision |
-|---|---|
-| 0001 | Each decision has its own file, with the part it binds |
-| 0002 | Every change goes through a PR, which the user merges |
-| 0003 | Work starts only after approval, and a commit's approval also covers the push after a clean review |
-| 0004 | Tasks are Markdown files in the repo, one per task |
-| 0005 | Every PR leaves the repo consistent, or the gap tracked |
-| 0006 | HLD, then LLD, then code |
-| 0007 | CI decides what can be merged, through one final job |
-| 0008 | Git hooks live in a committed folder |
-| 0009 | Rules loaded in every session stay few and short |
-| 0010 | Feedback becomes a principle and a guard |
-| 0011 | The agent setup is reviewed regularly |
-| 0012 | CI uses only GitHub's own actions |
-| 0013 | Prefer stable, mature tools |
+- Each decision has its own file, with the part it binds
+- Every change goes through a PR, which the user merges
+- Work starts only after approval, and a commit's approval also covers the push after a clean review
+- Tasks are Markdown files in the repo, one per task
+- Every PR leaves the repo consistent, or the gap tracked
+- HLD, then LLD, then code
+- CI decides what can be merged, through one final job
+- Git hooks live in a committed folder
+- Rules loaded in every session stay few and short
+- Feedback becomes a principle and a guard
+- The agent setup is reviewed regularly
+- CI uses only GitHub's own actions
+- Prefer stable, mature tools
 
 The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's about the original application. Smaller reasons that still matter move next to the rule they explain.
 
@@ -337,7 +356,7 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 |---|---|---|
 | `root-AGENTS.md` | `AGENTS.md` | The parts table, commands and project name. The naming rule about the original product is removed |
 | `root-CLAUDE.md` | `CLAUDE.md` | The parts' guides. The line about hooks refers to `.githooks/` |
-| `tasks/README.md` | the same | Nothing about the original archive |
+| `tasks/README.md` | the same | The bug number. Nothing about the original archive |
 | `guidelines/NAMING.md` | the same | General examples |
 | `guidelines/FINISHING_A_BRANCH.md` | the same | How to try the app, written for the project. Runs `check-all.sh` for the changed parts before the push |
 | `dot-github/pull_request_template.md` | the same | None beyond wording |
@@ -349,6 +368,7 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 ### Written for each project
 
 - `scripts/process-settings.json`, `README.md` if there's none, and `documentation/ARCHITECTURE.md` once several parts share something.
+- `.gitleaksignore`, only if old commits have findings the user settled.
 - **Each part:** `AGENTS.md`, with a `CLAUDE.md` that imports it; `ARCHITECTURE.md` from its template; `guidelines/CONVENTIONS.md`; the first record in `decisions/`, on the choice of stack; its two commands; its tool configuration; and its CI job.
 - **In the first real PR:** `documentation/techDesign/mvp/hld.md` and the task files.
 
@@ -383,7 +403,7 @@ Each row is one PR with its own issue, opened after this LLD is approved.
 | 3 | The git hooks, `setup.sh` and the reminder | The sample's hooks block what they should |
 | 4 | The CI workflow and `check-ci-jobs.mjs` | Its tests, and the sample |
 | 5 | The TypeScript preset | The sample gets its web part |
-| 6 | `SKILL.md` and its steps up to the saved plan: version, prerequisites, folder, interview, plan | A throwaway folder |
+| 6 | `SKILL.md` and its steps up to the saved plan: version, prerequisites, folder and GitHub repo, interview, secrets in old commits, plan | A throwaway folder |
 | 7 | Carrying out the plan: parts, GitHub, rules and throwaway PR | The first throwaway project |
 | 8 | The fit check and adding a part | A part added to a throwaway project |
 
@@ -398,3 +418,4 @@ The two full throwaway projects from the HLD's "Verified by" follow, with the us
 - A setup continued after stopping in the middle of steps 2, 4 and 7 of the saved plan cleans up what's temporary and finishes.
 - With an older version installed, the skill offers the update. With no network, it goes on.
 - A connected private repo, and a project that uses Husky, each stop the skill with an explanation and no changes.
+- An empty folder with an existing GitHub repo is cloned only after the user's OK, and a project without one gets a new repo.

@@ -54,7 +54,7 @@ It tells the user what it found, then follows one of four paths, checked in this
 | **Code, in a project that fits** (see "A project with code is judged by its current state") | Adds a part. If there are gaps in the process, it shows them and proposes filling them in the plan |
 | **Code, in a project that doesn't fit** | Explains what it found and why it can't continue, and changes nothing |
 
-When it isn't clear whether something counts as application code, such as a few scripts or an unfinished prototype, it asks. An existing file is never silently overwritten: the plan says whether each one is kept, extended or moved.
+When it isn't clear whether something counts as application code, such as a few scripts or an unfinished prototype, it asks. If the folder isn't connected to a GitHub repo, it asks whether the project has one, and offers to clone it into an empty folder, or to create one if there's none. An existing file is never silently overwritten: the plan says whether each one is kept, extended or moved.
 
 **Rejected:** supporting any existing codebase. Resolving conflicts with its rules and CI, and handling code that fails the new checks, is a different and larger job.
 
@@ -90,7 +90,7 @@ The interview asks only what's needed to set up the smallest version worth using
 
 Right after the user approves the plan, the skill saves it as a file in the project, with its steps as a checklist, and ticks each step once its result is confirmed. When it continues from that file, it first checks that the ticked steps are still true, since files may have changed in between. The file is kept out of git, since what matters later is in the decision records, task files and settings. It's the only file the skill leaves about its own work, and when the setup ends, the skill offers to delete it. A kept plan with every step ticked counts as finished, so the skill doesn't offer to continue it.
 
-An interruption before the approval needs nothing, since no file has been created yet.
+An interruption before the approval needs nothing, since the skill hasn't written anything yet. At most, it cloned the project's own repo, with the user's OK.
 
 **Rejected:** working out the progress from the files that exist. It can't tell a finished file from a half-written one, and the choices the user approved would be lost.
 
@@ -185,7 +185,7 @@ Reminders that block nothing stay in the agent's own tool.
 5. A throwaway PR shows that the protection works (see "Every check is shown to fail").
 6. The app's first HLD and task files are the first real PR.
 
-Adding a part always goes through a branch and a PR. If the project has no final CI job, or no rules that protect `main`, that's a gap filled with the same PR: it adds the job, and the skill turns on the rules while the PR is open, with the user's OK. Other open PRs then can't be merged until that PR is merged and they're updated from `main`, so the skill says so first.
+Adding a part always goes through a branch and a PR. If the project has no final CI job, or no rules on `main` that require it, that's a gap filled with the same PR: it adds the job, and the skill turns on or changes the rules while the PR is open, with the user's OK. Other open PRs then can't be merged until that PR is merged and they're updated from `main`, so the skill says so first.
 
 **Why:** a PR needs a `main` to compare with. The rules come after the setup because a rule that requires a check blocks every PR that doesn't have it. Running CI on `main` also catches two PRs that each pass alone but fail together.
 
@@ -229,8 +229,8 @@ The skill is built and tested in Claude Code first. Each step says what must be 
 
 1. The user starts the skill in a folder. It checks for a newer version of itself and the prerequisites, looks at the folder, and says what it found.
 2. It reads any documents and task files there, then interviews the user about the app, its MVP, the parts the MVP needs and the stack of each part.
-3. It checks what the chosen stacks need.
-4. It shows a plan: the parts, the tool for each need and why, the files to copy, write or change, the GitHub settings, and the first tasks. Nothing is created until the user approves it. The approved plan is saved with its steps as a checklist.
+3. It checks what the chosen stacks need, and looks for secrets in any old commits.
+4. It shows a plan: the parts, the tool for each need and why, the files to copy, write or change, the GitHub settings, and the first tasks. Nothing is created until the user approves it, except a clone of the project's own repo that they agreed to. The approved plan is saved with its steps as a checklist.
 5. It copies the process files, writes the stack-specific ones and the CI workflow, and turns on the hooks.
 6. It shows that each command and hook fails when it should.
 7. It puts the setup on `main`, waits for CI to pass there, and turns on the rules that protect it.
