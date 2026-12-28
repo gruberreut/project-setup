@@ -28,6 +28,10 @@ test("reports a missing path with its file and line", () => {
   assert.deepEqual(stalePathsIn("`gone.ts` `gone/` `apps/gone`"), ["gone.ts", "gone/", "apps/gone"]);
 });
 
+test("accepts a part's two commands before they're written, but not in a folder that isn't a part", () => {
+  assert.deepEqual(stalePathsIn("`check-all.sh` `apps/orders/check-fast.sh` `apps/shop/check-all.sh`"), ["apps/shop/check-all.sh"]);
+});
+
 test("recognizes source files of any common stack", () => {
   const paths = ["src/gone.py", "gone.go", "gone.rs", "App/Gone.swift", "gone.kt", "pyproject.toml"];
   assert.deepEqual(stalePathsIn(paths.map((file) => `\`${file}\``).join(" ")), paths);

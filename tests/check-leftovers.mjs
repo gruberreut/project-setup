@@ -11,8 +11,9 @@ const COPIED_FOLDERS = ["skill/project-files", "skill/typescript"];
 const LEFTOVERS = [
   { what: "a name from the original project", pattern: /\bpriori(?:engine)?\b|\bpriori_|\btempappname\b|\btendril\b/i },
   { what: "a folder of the original project", pattern: /\b(?:packages\/engine|apps\/api|apps\/web)\b/ },
-  // Tests of the task scripts need task numbers as examples.
-  { what: "a task number", pattern: /§ ?\d/, isAllowedIn: (file) => file.endsWith(".test.mjs") },
+  // "`SKILL.md` § 2" points to a section of a document, not to a task. Tests of the
+  // task scripts need task numbers as examples.
+  { what: "a task number", pattern: /(?<!\.md`? )§ ?\d/, isAllowedIn: (file) => file.endsWith(".test.mjs") },
 ];
 
 /** @param files [{ file, text }] */

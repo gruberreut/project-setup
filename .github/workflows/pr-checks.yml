@@ -51,10 +51,19 @@ jobs:
           node-version: 26
       - run: node tests/check-leftovers.mjs
 
+  sample-project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node tests/check-sample-project.mjs
+
   # The only check that main requires. Every other job must be in `needs`.
   all-checks-passed:
     if: always()
-    needs: [private-files, script-tests, leftovers]
+    needs: [private-files, script-tests, leftovers, sample-project]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded

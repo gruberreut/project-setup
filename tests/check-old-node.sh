@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run with a Node older than the copied scripts support. Checks that each of them
+# Run with a Node older than the skill's scripts support. Checks that each of them
 # stops with a message, instead of doing nothing and reporting success.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -14,7 +14,7 @@ while IFS= read -r script; do
     echo "$script didn't refuse Node $(node --version) (exit $status): $output"
     failed=1
   fi
-done < <(find skill/project-files/scripts -name '*.mjs' ! -name '*.test.mjs')
+done < <(find skill -name '*.mjs' ! -name '*.test.mjs')
 
 [ "$checked" -gt 0 ] || { echo "No scripts found"; exit 1; }
 [ "$failed" -eq 0 ] && echo "All $checked scripts refuse Node $(node --version)."
