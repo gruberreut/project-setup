@@ -80,3 +80,5 @@ Run from the repository root; each part's `AGENTS.md` lists its own.
 {{COMMANDS}}
 scripts/check-process.sh   # tasks, decision records, design docs and doc paths
 ```
+
+See `guidelines/THROWAWAY.md`.
