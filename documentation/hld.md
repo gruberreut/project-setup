@@ -1,4 +1,4 @@
-# New project skill — HLD
+# project-setup — HLD
 
 Status: draft
 
@@ -29,8 +29,6 @@ The skill works in an empty folder and has its own git repo. Proven files are co
 - CI can't test the interview, the plan or what the agent writes. A PR that changes one of them names the throwaway project it was tried on.
 - GitHub issues are the task list, since improvements arrive as issues. The repo keeps its HLD, LLD and decision records.
 
-The repo is set up by hand, since the skill can't set up its own.
-
 **Why:** a mistake in the skill is copied into every project created after it.
 
 **Rejected:** the full process, with task files. The repo has no application, and would have two task lists.
@@ -52,19 +50,37 @@ It tells the user what it found, then follows one of four paths, checked in this
 | What it finds | What it does |
 |---|---|
 | **A saved plan** from a setup that didn't finish | Shows what's done and what's left, and offers to continue (see "The approved plan is saved, so an interrupted setup can continue") |
-| **No application code:** an empty folder, or only things like documentation, a README, a license or an empty git repo | Sets up a new project. It reads the documents first, so the interview confirms what they say instead of asking again |
-| **Code, with this process in place** | Adds a part. If pieces of the process are missing, it shows them and proposes adding them in the plan |
-| **Code, without this process** | Explains what it found and why it can't continue, and changes nothing |
+| **No application code:** an empty folder, or one with only things like documentation, task files, decision records, a README, a license or an empty git repo | Sets up a new project. It reads what's there first, so the interview confirms what it says instead of asking again |
+| **Code, in a project that fits** (see "A project with code is judged by its current state") | Adds a part. If there are gaps in the process, it shows them and proposes filling them in the plan |
+| **Code, in a project that doesn't fit** | Explains what it found and why it can't continue, and changes nothing |
 
-When the case isn't clear, such as a few scripts or an unfinished prototype, it asks. An existing file is never silently overwritten: the plan says whether each one is kept, extended or moved.
+When it isn't clear whether something counts as application code, such as a few scripts or an unfinished prototype, it asks. An existing file is never silently overwritten: the plan says whether each one is kept, extended or moved.
 
-**Rejected:**
-- Recognizing a project only by a file the skill left there. It would turn away a folder that holds only documentation, and projects that have the process but weren't created by the skill.
-- Supporting any existing codebase. Resolving conflicts with its rules and CI, and handling code that fails the new checks, is a different and larger job.
+**Rejected:** supporting any existing codebase. Resolving conflicts with its rules and CI, and handling code that fails the new checks, is a different and larger job.
+
+### A project with code is judged by its current state
+
+The skill checks whether it can add a part to the project. It only reads files and settings and runs checks the project already has:
+
+| Question | How it's answered |
+|---|---|
+| **Is the process there?** | Look for the basics: an agent guide, task files, and CI checks on PRs. Then look for the rest: decision records, hooks, and each part's own guide and commands |
+| **Does it work today?** | Run the process checks, and look at the latest CI results and the rules on `main` |
+| **Can a part be added safely?** | Look for anything that would clash, such as another task system, or CI that can't take another job without a redesign |
+
+It shows what it found, with one of three results:
+
+- **Fits:** the skill goes on to the interview.
+- **Fits, with gaps:** the basics are there, they work, and nothing clashes. The plan proposes how to fill the gaps.
+- **Doesn't fit:** the basics are missing, something clashes, or the checks already fail.
+
+**Why:** what matters is whether a part can be added now, whoever set the process up.
+
+**Rejected:** recognizing a project by a file the skill left there. It would only show that the skill was used once, not what changed since, and it would turn away projects that have the process but weren't created by the skill.
 
 ### The approved plan is saved, so an interrupted setup can continue
 
-Right after the user approves the plan, the skill saves it as a file in the project, with its steps as a checklist, and ticks each step once its result is confirmed. When it continues from that file, it first checks that the ticked steps are still true, since files may have changed in between. The file is kept out of git, since what matters later is in the decision records, task files and settings. When the setup ends, the skill asks the user whether to keep or remove it. A kept plan with every step ticked counts as finished, so the skill doesn't offer to continue it.
+Right after the user approves the plan, the skill saves it as a file in the project, with its steps as a checklist, and ticks each step once its result is confirmed. When it continues from that file, it first checks that the ticked steps are still true, since files may have changed in between. The file is kept out of git, since what matters later is in the decision records, task files and settings. It's the only file the skill leaves about its own work, and when the setup ends, the skill offers to delete it. A kept plan with every step ticked counts as finished, so the skill doesn't offer to continue it.
 
 An interruption before the approval needs nothing, since no file has been created yet.
 
@@ -72,7 +88,7 @@ An interruption before the approval needs nothing, since no file has been create
 
 ### Prerequisites are checked first
 
-A shell script checks what's needed before the interview: the operating system, git, a new enough Node, the secret scanner, and the GitHub CLI, installed and logged in. What the chosen stack needs is checked once it's known, before any file is created.
+A shell script checks what's needed before the interview: the operating system, git, a new enough Node, the secret scanner, and the GitHub CLI, installed and logged in. If git pushes over HTTPS with the CLI's login, that login also needs the `workflow` permission, without which GitHub rejects a push that changes CI files. What the chosen stack needs is checked once it's known, before any file is created.
 
 Everything missing is listed at once, with why it's needed and the command that fixes it. For Node and other tools it can install, the script shows the exact command and runs it only if the user agrees. Otherwise it stops and says how to continue later. Logging in is always the user's step.
 
@@ -93,6 +109,8 @@ Most of them rely on `import.meta.main`, which was added in Node 24.2 and 22.18.
 ### Scripts are identical in every project, and read what differs from one settings file
 
 The settings file lists the application's parts with their folders, and the project's own exceptions to the checks. The skill writes it for each project, and adding a part adds it there. The scripts themselves aren't edited.
+
+It's the project's own configuration, like a linter's. It's kept in git because CI runs the scripts, and the skill never uses it to decide whether a project fits.
 
 **Why:** a script that's the same everywhere has been tested everywhere. The harness review can compare it exactly, and an improvement made in one project fits all of them.
 
@@ -153,13 +171,15 @@ Reminders that block nothing stay in the agent's own tool.
 ### In a new repo, the setup goes straight to `main`, and everything after it through a PR
 
 1. The approved plan names the GitHub repo and whether it's public or private. The skill creates it, or uses the one already connected.
-2. If `main` has no commits yet, the setup is committed and pushed straight to it. This is the only exception to the PR rule. If `main` already has commits, the setup goes through a branch and a PR.
-3. Once the setup is on `main`, the skill turns on the rules that protect it: changes only through a PR, and only when the checks pass. Private repos are an open question below.
-4. The app's first HLD and task files are the first PR, which also shows that the protection works (see "Every check is shown to fail").
+2. If `main` has no commits yet, the setup is committed and pushed straight to it. This, with any fixes from step 3, is the only exception to the PR rule. If `main` already has commits, the setup goes through a branch and a PR.
+3. CI also runs on every push to `main`, so it checks the setup right away. If it fails and `main` started empty, the skill fixes it directly on `main`, which isn't protected yet. Otherwise, the fix goes through a PR too.
+4. Once CI passes on `main`, the skill turns on the rules that protect it: changes only through a PR, and only when the checks pass. Private repos are an open question below.
+5. A throwaway PR shows that the protection works (see "Every check is shown to fail").
+6. The app's first HLD and task files are the first real PR.
 
-Adding a part always goes through a branch and a PR.
+Adding a part always goes through a branch and a PR. If the project has no final CI job, or no rules that protect `main`, that's a gap filled with the same PR: it adds the job, and the skill turns on the rules while the PR is open, with the user's OK. Other open PRs then can't be merged until that PR is merged and they're updated from `main`, so the skill says so first.
 
-**Why:** a PR needs a `main` to compare with, and the rules can't require checks that aren't there yet.
+**Why:** a PR needs a `main` to compare with. The rules come after the setup because a rule that requires a check blocks every PR that doesn't have it. Running CI on `main` also catches two PRs that each pass alone but fail together.
 
 **Rejected:** an almost empty first commit, with the setup as the first PR. That PR would be too large to review well, and the user has already approved the plan behind it.
 
@@ -175,18 +195,21 @@ Each part has its own CI job. A final job waits for all the others and passes on
 
 For each check, the agent introduces a mistake, confirms that the check fails, and removes the mistake. The result is shown to the user.
 
-The commands and hooks are tested locally. For CI, the agent pushes a mistake to the first PR (or to the PR that adds the part), skipping the hooks for that one push, confirms that GitHub blocks the merge, and removes the mistake before the user reviews the PR. The secret check is the exception: it's tested only locally, so that not even a fake key is pushed.
+The commands and hooks are tested locally. For CI, the agent opens a throwaway PR with a mistake, skipping the hooks for it, confirms that GitHub blocks the merge, then closes the PR and deletes its branch. When a part is added, the throwaway branch starts from that part's branch, so its new CI job is tested too. The secret check is the exception: it's tested only locally, so that not even a fake key is pushed.
 
 **Why:** a check that never fails looks the same as one that passes, and the stack-specific checks are new in each project.
+
+**Rejected:** pushing the mistake to the first real PR, or to the one that adds the part. The mistake would stay in that PR's commits, and would reach the history of `main` unless the project squashes its PRs.
 
 ### Improvements return to the skill as issues, with a comparison as a backup
 
 - **When it happens:** the feedback skill asks whether an improvement would help any project. If the user says yes, the agent opens a GitHub issue in the skill's repo with the reason, and the skill changes later through its own PR. The issue describes the improvement in general terms and links only to public repos, so it can't expose a private project.
-- **As a backup:** each project has a file that lists what was copied and from which version of the skill. The harness review compares those files with the skill's current ones and lists the differences for the user to decide on.
+- **As a backup:** the harness review compares the project's process files with the skill's current ones and lists the differences for the user to decide on.
 
 **Rejected:**
 - Sharing the files as a package or plugin. Each project adapts its own copy, and an update could break a project nobody is working on.
 - Updating the skill from memory. Improvements would get lost.
+- A file in each project that lists what was copied and from which version of the skill. The comparison works without it.
 
 ### Steps are written by goal, then by tool
 
@@ -197,17 +220,18 @@ The skill is built and tested in Claude Code first. Each step says what must be 
 **A new project**
 
 1. The user starts the skill in a folder. It checks the prerequisites, looks at the folder, and says what it found.
-2. It reads any documents there, then interviews the user about the app, its parts and the stack of each part.
+2. It reads any documents and task files there, then interviews the user about the app, its parts and the stack of each part.
 3. It checks what the chosen stacks need.
 4. It shows a plan: the parts, the tool for each need and why, the files to copy, write or change, the GitHub settings, and the first tasks. Nothing is created until the user approves it. The approved plan is saved with its steps as a checklist.
 5. It copies the process files, writes the stack-specific ones and the CI workflow, and turns on the hooks.
 6. It shows that each command and hook fails when it should.
-7. It puts the setup on `main` and turns on the rules that protect it.
-8. It opens the first PR, with a draft of the app's first HLD and its task files, shows that a failing check blocks the merge, and leaves the PR for the user to review. It then asks whether to keep or remove the saved plan.
+7. It puts the setup on `main`, waits for CI to pass there, and turns on the rules that protect it.
+8. It shows that a failing check blocks a merge, with a throwaway PR that it then closes.
+9. It opens the first real PR, with a draft of the app's first HLD and its task files, and leaves it for the user to review. It then offers to delete the saved plan.
 
 **A new part in an existing project**
 
-The same steps on a branch, ending in one PR, with a smaller plan: the new part's folder with its guide, guidelines, architecture and decisions, its two commands, its CI job (added to the final job's list), and any missing pieces of the process. Existing parts aren't changed.
+After the fit check, the same steps on a branch, ending in one PR for the user to review, with a smaller plan: the new part's folder with its guide, guidelines, architecture and decisions, its two commands, its CI job (added to the final job's list), and whatever fills the gaps the fit check found. Existing parts change only to fill gaps listed in the approved plan.
 
 ## Reused, extended and new parts
 
@@ -218,7 +242,7 @@ The LLD sorts every file into one of these groups.
 | **Copied as they are** | The scripts for tasks, decision records, design docs and doc paths, with their tests; the doc templates; the secret scanning hook and CI step; the other git hooks; the setup script; the final CI job; and the process decision records |
 | **Copied, with gaps to fill** | The root agent guide, the tasks README, the naming and branch guides, the PR template, and the skills for feedback, harness review and finishing a PR |
 | **Written for each project** | The scripts' settings file, each part's agent guide, guidelines and architecture page, its checks and CI job, the first HLD and the task files |
-| **Used only by the skill** | The prerequisite check, the look at the folder, the interview, the plan and its saved checklist, the list of needs, the TypeScript preset, the test that checks fail, and the list of copied files |
+| **Used only by the skill** | The prerequisite check, the look at the folder, the fit check, the interview, the plan and its saved checklist, the list of needs, the TypeScript preset, and the test that checks fail |
 
 ## Out of scope
 
@@ -226,7 +250,7 @@ Postponed:
 
 - Windows without WSL
 - Bringing the process into a codebase that doesn't have it
-- Bringing later improvements of the skill into existing projects. The list of copied files prepares for this
+- Bringing later improvements of the skill into existing projects
 - Capturing corrections automatically
 - Testing how the agent behaves before and after setup
 - Presets for stacks other than TypeScript
@@ -237,14 +261,14 @@ To answer before the LLD is approved, unless noted:
 
 - **Private repos.** On a free GitHub account, a private repo can't require checks to pass before a merge, and GitHub's own secret scanning isn't included. Should the skill recommend a public repo or a paid plan, or accept that only the hooks and an optional CI result protect a private one? In that case, the skill also can't show that a failing check blocks the merge.
 - **Gaps in the TypeScript preset.** The configuration it starts from has a linter only for a web app, and no formatter. Which tools fill the gaps for every kind of TypeScript part?
-- **The skill's name and visibility.** Settled first, since the repo can't be created without them.
 
 ## Verified by
 
-- Two throwaway projects, one with the TypeScript preset and one on a stack that isn't Node. One of them starts from a folder that holds only documentation.
+- Two throwaway projects, one with the TypeScript preset and one on a stack that isn't Node. One of them starts from a folder that holds only documentation and a few task files.
 - In both, every check fails when it should, and a first task goes from its task file to a PR by following only the files the skill created.
-- A part added to one of them gets its own guide, guidelines, architecture, decisions, commands and CI job, and the existing parts are unchanged.
-- In a codebase without the process, the skill explains why it stops and changes nothing.
+- A part added to one of them gets its own guide, guidelines, architecture, decisions, commands and CI job, and the existing parts change only to fill gaps listed in the approved plan.
+- With some of the process removed from one of them, but not the basics, the fit check lists the gaps and the plan proposes filling them.
+- In a codebase without the process, and in a project whose process checks fail, the skill explains why it stops and changes nothing.
 - A setup stopped halfway continues from its saved plan, without repeating finished steps or asking the interview questions again.
 - With Node missing or too old, the skill offers to install it, and stops if the user declines.
 - In a new clone, the setup script turns the hooks on, and a commit with a fake key is blocked. Without the scanner, any commit is blocked with a message that says how to install it.
