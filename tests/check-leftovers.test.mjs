@@ -6,6 +6,7 @@ const leftoversIn = (text, file = "skill/project-files/AGENTS.template.md") => f
 
 test("accepts text that makes sense in any project", () => {
   assert.deepEqual(leftoversIn("The priority of § <N> and `apps/shop`.\nSee `AGENTS.md` § Rules, and the search engine."), []);
+  assert.deepEqual(leftoversIn("See `SKILL.md` § 2."), []);
 });
 
 test("reports a name, a folder and a task number, with the line", () => {

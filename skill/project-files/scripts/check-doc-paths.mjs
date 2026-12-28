@@ -35,6 +35,8 @@ const CHECKED_FOR_SECTIONS_ONLY = [
 // per doc, so the same name still counts as stale anywhere else. A project adds its
 // own in scripts/process-settings.json, as docPathCheck.allowedMissingPaths.
 const ALLOWED_MISSING_IN_EVERY_PROJECT = [
+  // Written once several parts share something
+  { file: "AGENTS.md", paths: ["ARCHITECTURE.md"] },
   // The agent's memory index, kept outside the repo
   { file: ".claude/skills/harness-review/SKILL.md", paths: ["MEMORY.md"] },
   { file: ".claude/skills/harness-review/context-size.md", paths: ["MEMORY.md"] },
@@ -53,6 +55,11 @@ const listDirsThatCanBeEmpty = (parts) => [
   ...parts.map(decisionsFolderOf),
 ];
 
+// Every part has these, but a new part's guide names them before they're written.
+// The commit hook and CI fail without them, so this check doesn't have to.
+const PART_COMMANDS = ["check-fast.sh", "check-all.sh"];
+const listPartCommands = (parts) => [...PART_COMMANDS, ...parts.flatMap(({ folder }) => PART_COMMANDS.map((command) => `${folder}/${command}`))];
+
 const FILE_EXTENSIONS = [
   ...["md", "mdx", "txt", "json", "yml", "yaml", "toml", "xml", "sql", "sh"],
   ...["ts", "tsx", "js", "jsx", "mjs", "cjs", "vue", "svelte", "html", "css", "scss"],
@@ -63,7 +70,7 @@ const LINE_REFERENCE_OR_ANCHOR = /((:\d+(-\d+)?)+|#.*)$/;
 const PLACEHOLDER_OR_GLOB = /[<>{}*$~]/;
 
 function listAllPaths(repoFiles, parts) {
-  const allPaths = new Set([...repoFiles, ...listDirsThatCanBeEmpty(parts)]);
+  const allPaths = new Set([...repoFiles, ...listDirsThatCanBeEmpty(parts), ...listPartCommands(parts)]);
   for (const file of repoFiles) {
     for (let dir = path.posix.dirname(file); dir !== "."; dir = path.posix.dirname(dir)) allPaths.add(dir);
   }

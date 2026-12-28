@@ -39,10 +39,11 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 
 **Copying** is done by `skill/scripts/copy-files.mjs`, so the agent never retypes a file:
 
-- It refuses to overwrite a file that exists, and lists the ones it skipped. The only exceptions are files that the approved plan marks as replaced.
+- It refuses to overwrite a file that exists, and lists the ones it skipped. The only exceptions are files that the approved plan marks as replaced, and the script accepts only files in `scripts/` as such: any other file can hold the project's own rules, so the agent extends it instead. If one of those is a link, the link is replaced, not the file it points to.
 - Some files have a neutral name here, because Claude Code's documentation doesn't say whether a `SKILL.md` or `AGENTS.md` nested in a skill is loaded as a real one. The script restores the names: `AGENTS.template.md` becomes `AGENTS.md`, the same for `CLAUDE.md` and `SKILL.md`, and a `dot-` folder gets its dot.
-- It gives each process decision record the next available number, after any the project already has. A record whose title is already there is skipped, so repeating the step adds no duplicates.
-- A gap is written `{{PROJECT_NAME}}`: capitals and underscores, with no spaces, which can't be confused with GitHub's `${{ … }}`. After the gaps are filled, `copy-files.mjs --check-gaps` fails if any is left.
+- It gives each process decision record the next available number, after any in the project or on its remote branches. Files that git ignores don't count. A record whose title is already there is skipped, so repeating the step adds no duplicates.
+- A gap is written `{{PROJECT_NAME}}`: capitals and underscores, with no spaces, which can't be confused with GitHub's `${{ … }}`. After the gaps are filled, `copy-files.mjs --check-gaps` fails if any is left, or if a file other than a decision record was never copied.
+- `copy-files.mjs --compare` lists the process files that are missing in a project or differ from the skill's. The harness review uses it.
 
 ## Steps
 
@@ -230,7 +231,7 @@ If `main` already has commits, step 5 goes through a branch and a PR, which the 
 | A part's CI job has the part's name | The CI job check |
 | The top-level folders, and the ones that can be empty | The doc path check |
 
-What's the same everywhere stays in the scripts, such as the task categories, and the paths that shipped files name on purpose although they don't exist.
+What's the same everywhere stays in the scripts, such as the task categories, and the paths that shipped files name on purpose although they don't exist. A part's two commands count as existing in the doc path check, since a new part's guide names them before they're written.
 
 `scripts/process-settings.mjs` reads and checks the file for all the other scripts. It stops with a message that names the entry when the file is missing or isn't valid JSON, a key is unknown, a folder or a file doesn't exist, a name or folder is used twice, a reason is missing, `bugTaskNumber` isn't 0 or a higher whole number, or a part has a reserved name (`process`, `process-checks`, `secret-scan`, `all-checks-passed`). Part names are lowercase words joined by hyphens.
 
