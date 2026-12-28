@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { compareFiles, copyFiles, findGaps, projectPathOf } from "./copy-files.mjs";
+import { compareFiles, copyFiles, findGaps, findUncopied, projectPathOf } from "./copy-files.mjs";
 
 const recordText = (title) => `# {{RECORD_NUMBER}}. ${title}\n\nDate: {{SETUP_DATE}}\n`;
 const SKILL_FILES = {
@@ -28,9 +29,13 @@ function setUp(t, projectFiles = {}) {
   const skill = write("skill", SKILL_FILES);
   chmodSync(path.join(skill, "scripts/check.sh"), 0o755);
   const project = write("project", projectFiles);
+  const git = (...args) =>
+    execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: project, stdio: "pipe" });
+  git("init", "--quiet", "-b", "main");
   return {
     skill,
     project,
+    git,
     copy: (options) => copyFiles(skill, project, { today: "2027-01-15", ...options }),
     read: (file) => readFileSync(path.join(project, file), "utf8"),
   };
@@ -63,10 +68,30 @@ test("never overwrites a file, unless it's named to be replaced", (t) => {
   assert.equal(read("AGENTS.md"), "# Mine\n");
 });
 
-test("changes nothing when a file to replace isn't the skill's, or is a decision record", (t) => {
-  const { project, copy } = setUp(t, { "documentation/decisions/0004-use-prs.md": "# 0004. Use PRs\n" });
+test("replaces a link itself, not the file it points to", (t) => {
+  const { project, copy, read } = setUp(t, { "own.sh": "echo own\n" });
+  mkdirSync(path.join(project, "scripts"));
+  symlinkSync("../own.sh", path.join(project, "scripts/check.sh"));
+  copy({ replace: ["scripts/check.sh"] });
+  assert.equal(read("own.sh"), "echo own\n");
+  assert.equal(read("scripts/check.sh"), "echo new\n");
+  assert.equal(lstatSync(path.join(project, "scripts/check.sh")).isSymbolicLink(), false);
+});
+
+test("doesn't write through a link to a file that doesn't exist", (t) => {
+  const { project, copy } = setUp(t);
+  symlinkSync("gone.md", path.join(project, "AGENTS.md"));
+  assert.deepEqual(copy().skipped, ["AGENTS.md"]);
+  assert.equal(existsSync(path.join(project, "gone.md")), false);
+});
+
+test("changes nothing when a file to replace isn't the skill's, is a decision record, or isn't a script", (t) => {
+  const { project, copy, read } = setUp(t, { "documentation/decisions/0004-use-prs.md": "# 0004. Use PRs\n", ".claude/skills/finish-pr/SKILL.md": "Mine\n" });
   assert.throws(() => copy({ replace: ["src/app.ts"] }), /no such file/);
   assert.throws(() => copy({ replace: ["documentation/decisions/0004-use-prs.md"] }), /isn't rewritten/);
+  assert.throws(() => copy({ replace: ["scripts/check.sh", ".claude/skills/finish-pr/SKILL.md"] }), /only files in scripts\//);
+  assert.equal(read(".claude/skills/finish-pr/SKILL.md"), "Mine\n");
+  assert.equal(existsSync(path.join(project, "scripts/check.sh")), false);
   assert.equal(existsSync(path.join(project, "AGENTS.md")), false);
 });
 
@@ -74,9 +99,19 @@ test("numbers the records after the project's own, in every decisions folder", (
   const { copy } = setUp(t, {
     "documentation/decisions/0003-own.md": "# 0003. Own\n",
     "apps/shop/decisions/0007-other.md": "# 0007. Other\n",
-    "node_modules/x/decisions/0900-not-ours.md": "# 0900. Not ours\n",
+    ".gitignore": "/worktrees/\n",
+    "worktrees/x/documentation/decisions/0900-use-prs.md": "# 0900. Use PRs\n",
   });
   assert.deepEqual(copy().copied.filter((file) => file.includes("decisions/")), ["documentation/decisions/0008-use-files.md", "documentation/decisions/0009-use-prs.md"]);
+});
+
+test("skips the numbers taken on a remote branch", (t) => {
+  const { copy, git } = setUp(t, { "documentation/decisions/0006-open-pr.md": "# 0006. Open PR\n" });
+  git("add", "-A");
+  git("commit", "--quiet", "-m", "Add a record");
+  git("update-ref", "refs/remotes/origin/feat/open-pr", "HEAD");
+  git("rm", "--quiet", "documentation/decisions/0006-open-pr.md");
+  assert.deepEqual(copy().copied.filter((file) => file.includes("decisions/")), ["documentation/decisions/0007-use-files.md", "documentation/decisions/0008-use-prs.md"]);
 });
 
 test("copying again adds nothing, and finishes a copy that stopped halfway", (t) => {
@@ -93,6 +128,14 @@ test("finds unfilled gaps with their line, only in the copied files", (t) => {
   assert.deepEqual(findGaps(skill, project), [{ file: "AGENTS.md", line: 1, gap: "{{PROJECT_NAME}}" }]);
   writeFileSync(path.join(project, "AGENTS.md"), "# Shop\nIn CI, `${{ github.sha }}` isn't a gap.\n");
   assert.deepEqual(findGaps(skill, project), []);
+});
+
+test("lists the files that weren't copied, except decision records", (t) => {
+  const { skill, project, copy } = setUp(t);
+  assert.deepEqual(findUncopied(skill, project), ["AGENTS.md", ".claude/skills/finish-pr/SKILL.md", "scripts/check.sh"]);
+  copy();
+  rmSync(path.join(project, "documentation"), { recursive: true });
+  assert.deepEqual(findUncopied(skill, project), []);
 });
 
 test("compares the project's files with the skill's", (t) => {
