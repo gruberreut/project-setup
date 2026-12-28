@@ -54,7 +54,7 @@ It tells the user what it found, then follows one of four paths, checked in this
 | **Code, in a project that fits** (see "A project with code is judged by its current state") | Adds a part. If there are gaps in the process, it shows them and proposes filling them in the plan |
 | **Code, in a project that doesn't fit** | Explains what it found and why it can't continue, and changes nothing |
 
-When it isn't clear whether something counts as application code, such as a few scripts or an unfinished prototype, it asks. If the folder isn't connected to a GitHub repo, it asks whether the project has one, and offers to clone it into an empty folder, or to create one if there's none. An existing file is never silently overwritten: the plan says whether each one is kept, extended or moved.
+When it isn't clear whether something counts as application code, such as a few scripts or an unfinished prototype, it asks. If the folder isn't connected to a GitHub repo, it asks whether the project has one, and offers to clone it into an empty folder, or to create one if there's none. An existing file is never silently overwritten: the plan says whether each one is kept, extended, moved or, for an older version of a process script, replaced.
 
 **Rejected:** supporting any existing codebase. Resolving conflicts with its rules and CI, and handling code that fails the new checks, is a different and larger job.
 
