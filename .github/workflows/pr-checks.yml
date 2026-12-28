@@ -21,10 +21,40 @@ jobs:
             exit 1
           fi
 
+  script-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node --test "skill/**/*.test.mjs" "tests/**/*.test.mjs"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.18.0
+      - name: Run the tests on the oldest supported Node
+        run: node --test "skill/**/*.test.mjs" "tests/**/*.test.mjs"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.17.0
+      - name: Check that every script refuses a Node that's too old
+        run: tests/check-old-node.sh
+
+  leftovers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node tests/check-leftovers.mjs
+
   # The only check that main requires. Every other job must be in `needs`.
   all-checks-passed:
     if: always()
-    needs: [private-files]
+    needs: [private-files, script-tests, leftovers]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded
