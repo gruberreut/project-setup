@@ -1,6 +1,6 @@
 # project-setup — HLD
 
-Status: draft
+Status: approved
 
 ## Context
 
