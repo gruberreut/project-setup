@@ -14,13 +14,15 @@ If they want something different from the plan, change the plan, show what chang
 
 Do this first, since what's left there can make a check fail. Take one bullet at a time, and remove it once you've checked that the thing is gone. It may already be, or may never have been made.
 
-- **A temporary folder:** delete exactly the folder that the bullet names, once you've seen that it's outside the project and holds only `github.git` and `project`.
+- **A temporary folder:** delete exactly the folder that the bullet names, once you've seen that it's outside the project and holds only what the setup puts there: `github.git` and `project`, or a clone of the project's repo in `repo`.
 - **A throwaway PR:** if you're on its branch, switch back to the branch it started from. It held only mistakes, so discard what's uncommitted there. Close the PR with `gh pr close <number> --delete-branch`. Without a PR, delete the branch here and on GitHub.
 - **Anything else:** undo exactly what the bullet says.
 
 If you find something temporary that isn't listed, or changes that you can't explain, show them to the user and ask. They may be the user's own.
 
 ## 3. Check the ticked steps
+
+First go through "Prepare git and save it" in `<skill>/steps/6-plan.md`, without saving the plan again. The setup may have stopped there, such as when GitHub couldn't be reached. Skip its commands about the repo's history if any step is ticked.
 
 The steps are described in `<skill>/steps/7-set-up-project.md` for a new project, and in `<skill>/steps/7-add-part.md` for a new part. The plan's "Path" line says which. Check the "Done when" line of every ticked step:
 
