@@ -29,7 +29,7 @@ Run `git fetch origin` first. If the PR's `headRefName` isn't the current branch
 
 **b. Commits vs description.** Run `git log origin/main..HEAD` (and `git diff --stat origin/main...HEAD`). Check the commits and changed files match what "What changed" describes: flag commits or files the description doesn't account for, and described changes with no matching commit. Also note if `git log HEAD..origin/main` is non-empty (the branch is behind main).
 
-**c. Task-file rule** (see `AGENTS.md` § Task Tracking). Met if either:
+**c. Task-file rule** (see `AGENTS.md` § Task Tracking). The push hook, `.githooks/pre-push`, can't tell whether the change or the reason fits the work, so judge that here. Met if either:
 - the PR changes a task file (`git diff -M --name-status origin/main...HEAD -- tasks/`) in a way that reflects its work; an unedited move into `tasks/done/` (`R100`) isn't enough on its own, or
 - a commit message has a `Tasks: none — <reason>` line, and the reason is accurate (the change really has nothing to track).
 

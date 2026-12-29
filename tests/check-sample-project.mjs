@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Builds a small project from the files the skill copies, and runs the process
-// checks in it. Catches a file that works alone but not with the others.
+// checks and git hooks in it. Catches a file that works alone but not with the
+// others. Needs Gitleaks.
 //
 // Usage: node tests/check-sample-project.mjs [--keep]
 //   --keep  don't delete the project, and print where it is
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -22,11 +24,23 @@ const GAP_VALUES = {
   BASELINE_ROW: "| 2027-01-15 | baseline | 50 | 900 | 0 | 950 | 150 |",
 };
 
-const project = mkdtempSync(path.join(tmpdir(), "sample-project-"));
+const GIT_ENV = {
+  ...process.env,
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_SYSTEM: "/dev/null",
+  ...{ GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.com", GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com" },
+};
+/** Stands in for a real part: its check fails on a file that holds "MISTAKE". */
+const PART = { name: "shop", folder: "apps/shop" };
+const PART_CHECK = '#!/usr/bin/env bash\ncd "$(dirname "$0")" && ! grep -rn --exclude=check-fast.sh MISTAKE .\n';
+
+const root = mkdtempSync(path.join(tmpdir(), "sample-project-"));
+const project = path.join(root, "project");
+mkdirSync(project);
 const at = (file) => path.join(project, file);
 
 function run(command, args, { shouldFail = false } = {}) {
-  const { status, stdout, stderr } = spawnSync(command, args, { cwd: project, encoding: "utf8" });
+  const { status, stdout, stderr } = spawnSync(command, args, { cwd: project, env: GIT_ENV, encoding: "utf8" });
   const output = `${stdout}${stderr}`;
   assert.equal(status !== 0, shouldFail, `${command} ${args.join(" ")} ${shouldFail ? "should have failed" : "failed"}:\n${output}`);
   return output;
@@ -42,20 +56,65 @@ function fillGaps() {
   run("node", [COPY_FILES, project, "--check-gaps"]);
 }
 
+/** Tries to commit a new file, and expects the commit hook to block it. */
+function assertCommitBlocked(file, text, reason) {
+  writeFileSync(at(file), text);
+  run("git", ["add", "--all"]);
+  assert.match(run("git", ["commit", "-m", "Mistake"], { shouldFail: true }), reason);
+  run("git", ["rm", "--quiet", "--force", file]);
+}
+
+function checkHooks() {
+  assert.match(run("scripts/setup.sh", []), /hooks are on/);
+  run("git", ["add", "--all"]);
+  run("git", ["commit", "--quiet", "-m", "Set up the project"]);
+  run("git", ["init", "--quiet", "--bare", path.join(root, "remote")]);
+  run("git", ["remote", "add", "origin", path.join(root, "remote")]);
+  assert.match(run("git", ["push", "origin", "main"], { shouldFail: true }), /only through a PR/);
+  run("git", ["push", "--quiet", "--no-verify", "origin", "main"]);
+
+  // Made here, so that no key is ever in this repo.
+  const fakeKey = `ghp_${randomBytes(18).toString("hex")}`;
+  assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /RuleID: +github-pat[^]*found a secret/);
+  // Settings that hide the key from Gitleaks unless the hook turns them off.
+  run("git", ["config", "color.ui", "always"]);
+  assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /found a secret/);
+  run("git", ["config", "--unset", "color.ui"]);
+  writeFileSync(at(".gitattributes"), "*.txt -diff\n");
+  assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /found a secret/);
+  run("git", ["rm", "--quiet", "--force", ".gitattributes"]);
+
+  assertCommitBlocked("apps/shop/a.txt", "MISTAKE\n", /a\.txt:1:MISTAKE[^]*Commit blocked[^]*apps\/shop\/check-fast\.sh/);
+  assertCommitBlocked("guidelines/EXTRA.md", "See `guidelines/GONE.md`.\n", /GONE\.md[^]*Commit blocked[^]*scripts\/check-process\.sh/);
+
+  run("git", ["switch", "--quiet", "-c", "cart"]);
+  writeFileSync(at("apps/shop/cart.txt"), "The cart\n");
+  run("git", ["add", "--all"]);
+  run("git", ["commit", "--quiet", "-m", "Add the cart"]);
+  assert.match(run("git", ["push", "origin", "cart"], { shouldFail: true }), /isn't named <type>/);
+  run("git", ["branch", "-m", "feat/cart"]);
+  assert.match(run("git", ["push", "origin", "feat/cart"], { shouldFail: true }), /change no task file/);
+  run("git", ["commit", "--quiet", "--allow-empty", "-m", "Tasks: none — only a sample"]);
+  run("git", ["push", "--quiet", "origin", "feat/cart"]);
+}
+
 try {
   run("git", ["init", "--quiet", "-b", "main"]);
   run("node", [COPY_FILES, project]);
   fillGaps();
-  writeFileSync(at("scripts/process-settings.json"), JSON.stringify({ bugTaskNumber: 0, parts: [] }, null, 2));
+  mkdirSync(at(PART.folder), { recursive: true });
+  writeFileSync(at(`${PART.folder}/check-fast.sh`), PART_CHECK, { mode: 0o755 });
+  writeFileSync(at("scripts/process-settings.json"), JSON.stringify({ bugTaskNumber: 0, parts: [PART] }, null, 2));
   console.log(run("scripts/check-process.sh", []).trim());
-  assert.match(run("node", ["scripts/decisions/decision-index.mjs", "--area", "process"]), /^10 decision records for process\n {2}0001 /);
+  assert.match(run("node", ["scripts/decisions/decision-index.mjs", "--area", "process"]), /^11 decision records for process\n {2}0001 /);
 
   assert.doesNotMatch(run("node", [COPY_FILES, project]), /^(Copied|Replaced)/m);
+  checkHooks();
 
   appendFileSync(at("AGENTS.md"), "\nSee `guidelines/GONE.md`.\n");
   assert.match(run("scripts/check-process.sh", [], { shouldFail: true }), /guidelines\/GONE\.md/);
-  console.log("The sample project passes its checks, and fails them on a mistake.");
+  console.log("The sample project passes its checks, and its checks and hooks stop each mistake.");
 } finally {
   if (process.argv.includes("--keep")) console.log(`Kept in ${project}`);
-  else rmSync(project, { recursive: true, force: true });
+  else rmSync(root, { recursive: true, force: true });
 }

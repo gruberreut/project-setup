@@ -15,7 +15,7 @@ One general sentence, not about this diff: "A boolean names the condition it che
 
 Don't read large docs whole. Use what is already in context (the root and the parts' `AGENTS.md` and `CLAUDE.md` files), then grep with 2–3 phrasings of the principle over:
 
-- the checks: each part's lint and type-check configuration, `scripts/` (the doc-path, decision-record and task checks), the hooks and the CI workflows;
+- the checks: each part's lint and type-check configuration, `scripts/` (the doc-path, decision-record and task checks), the hooks (`.githooks/`, `.claude/hooks/`) and the CI workflows;
 - the guides: the root and the parts' `guidelines/`, `.claude/skills/`, the `decisions/` folders and the architecture pages.
 
 Read only the matching sections. The result is one of:
