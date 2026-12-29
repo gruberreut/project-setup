@@ -44,7 +44,7 @@ Nothing
   - the settings and rules that will be changed. `7-set-up-project.md` or `7-add-part.md` says which
   - the first tasks in order, each with its priority and what blocks it. Each step of the MVP is a `p1` task, small enough for one PR. The first is usually the LLD of the first feature, since design comes before code. Whatever can wait is `p3`, including parts for later. A task never has a higher priority than one that blocks it
 - **Steps:** copy the title and the "Done when" line of every numbered section in `<skill>/steps/7-set-up-project.md`, or in `<skill>/steps/7-add-part.md` for a new part. Don't add, merge or reword steps. This is the only checklist in the plan.
-- **To clean up:** "Nothing".
+- **To clean up:** the temporary clone from step 3, with its path, if there is one. Otherwise "Nothing".
 
 ## Get it approved
 
@@ -56,18 +56,8 @@ If they change something, show the changed sections in full and ask again. Go on
 
 Do this right after the approval, in this order. Skip what's already true.
 
-1. **The repo.** Without git, run `git init -b main`. If the current branch has another name, run `git branch -m main`, which also works before the first commit.
-2. **The connection,** if the project's GitHub repo exists. Run `git remote add origin <address>`, with the address in the form the user's git uses: `gh config get git_protocol --host github.com` says `https` or `ssh`. If the repo's remote has another name, rename it with `git remote rename <name> origin`. If `origin` is already taken by another repo, ask. Then `git fetch origin`.
-3. **The repo's history,** only if GitHub has commits and the folder has none of its own (`git rev-parse --verify --quiet HEAD` fails):
-
-   ```bash
-   git reset --quiet origin/main
-   git ls-files -z --deleted | xargs -0 -I{} git restore -- {}
-   git branch --set-upstream-to=origin/main
-   ```
-
-   The files in the folder stay as they are, and the ones that only the repo has are added. Never use `git reset --hard` or `git checkout` here: they overwrite the user's files. Then run `git restore <file>` only for the files where the approved plan uses the repo's version.
-4. **The plan's file.** Keep it out of git, without a trace in `.gitignore`:
+1. **The repo.** If the folder isn't a repo itself, run `git init -b main`. If its branch has another name, run `git branch -m main`, which also works before the first commit.
+2. **The plan's file.** Save it before anything that needs a connection, so that a failure can't lose what was approved. Keep it out of git, without a trace in `.gitignore`:
 
    ```bash
    exclude_file="$(git rev-parse --git-path info/exclude)"
@@ -76,7 +66,17 @@ Do this right after the approval, in this order. Skip what's already true.
    ```
 
    Then save the approved plan, word for word, as `project-setup-plan.md` in the project's root. A finished plan from an earlier setup can be overwritten.
-5. **Check it.** Run `node "<skill>/scripts/look-at-folder.mjs" .`. `unfinishedSetup` must be `yes` and count every step, and `git status` must not list the plan.
-6. **The temporary clone** from step 3: delete it with the temporary folder around it, and nothing else.
+3. **The connection,** if the project's GitHub repo exists. Run `git remote add origin <address>`, with the address in the form the user's git uses: `gh config get git_protocol --host github.com` says `https` or `ssh`. If the repo's remote has another name, rename it with `git remote rename <name> origin`. If `origin` is already taken by another repo, ask. Then `git fetch origin`.
+4. **The repo's history,** only if GitHub has commits and the folder has none of its own (`git rev-parse --verify --quiet HEAD` fails):
+
+   ```bash
+   git reset --quiet origin/main
+   git ls-files -z --deleted | xargs -0 -I{} git --literal-pathspecs restore -- {}
+   git branch --set-upstream-to=origin/main
+   ```
+
+   The files in the folder stay as they are, and the ones that only the repo has are added. Never use `git reset --hard` or `git checkout` here: they overwrite the user's files. Then run `git --literal-pathspecs restore <file>` only for the files where the approved plan uses the repo's version.
+5. **The temporary clone** from step 3: delete it with the temporary folder around it, and nothing else. Then write "Nothing" under "To clean up".
+6. **Check it.** Run `node "<skill>/scripts/look-at-folder.mjs" .`. `unfinishedSetup` must be `yes` and count every step, and `git status` must not list the plan.
 
 Go on with step 7 of the skill.

@@ -12,7 +12,7 @@ If something is missing or too old, list it all at once with the reason and the 
 
 ## Secrets in old commits
 
-Skip this if neither the folder nor its GitHub repo has commits. Otherwise scan the folder if it has commits of its own, or else the temporary clone from step 3. This runs the project's future scan script from the skill's folder, and copies nothing:
+Skip this if neither the folder nor its GitHub repo has commits. Otherwise scan the folder if it has commits of its own (as step 3 defines it), or else the temporary clone from step 3. This runs the project's future scan script from the skill's folder, and copies nothing:
 
 ```bash
 bash -c '. "<skill>/project-files/scripts/scan-for-secrets.sh" --history' "<folder to scan>/.git/scan"

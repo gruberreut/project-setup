@@ -6,7 +6,7 @@ Done when: the user knows what was found, and which path is followed.
 
 ## An unfinished setup
 
-- **`unfinishedSetup` is `yes`:** say what's done and what's left, and offer to continue. If the user agrees, follow `<skill>/steps/continue-setup.md`. If not, stop, and say that deleting `project-setup-plan.md` makes the skill start over.
+- **`unfinishedSetup` is `yes`:** say what's done and what's left, and offer to continue. If the user agrees, follow `<skill>/steps/continue-setup.md`. If not, stop. If they want to start over, explain that this means removing what the setup created too, not only `project-setup-plan.md`: otherwise its files count as existing code. Don't remove anything yourself.
 - **`unknown`:** show what the file holds, and ask what it is.
 
 ## What stops the skill
@@ -35,9 +35,9 @@ If `git.isInsideAnotherRepo` is `yes` and the folder isn't a repo itself, ask wh
 
 ## The folder's own commits
 
-If `git rev-parse --verify --quiet HEAD` finds a commit:
+The folder has commits of its own when `git.isRepo` is `yes` and `git rev-parse --verify --quiet HEAD` finds one. In a folder that's only inside another repo, that command finds the outer repo's commit, which doesn't count. If it has some:
 
-- **On a branch other than `main`:** if there's also a `main`, ask the user to switch to it, and stop. If there's none, the plan renames the branch to `main`.
+- **On a branch other than `main`:** if there's a `main` here, or the connected repo has one on GitHub, ask the user to switch to it with `git switch main`, and stop. If there's none, the plan renames the branch to `main`.
 - **Connected to a repo that has commits:** check that the folder has the latest `main`:
 
   ```bash

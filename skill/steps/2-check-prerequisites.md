@@ -10,6 +10,6 @@ If something is missing, show the whole list at once, each with its reason and f
 - **No connection, or an error from GitHub:** this isn't a missing login, so don't suggest logging in. The setup can't go on until GitHub answers.
 - **An unsupported system:** stop.
 
-After the fixes, run `check-prerequisites.sh` again. If Node was missing or too old, `look-at-folder.mjs` failed too, so run it again as well.
+After the fixes, run `check-prerequisites.sh` again, and `look-at-folder.mjs` too: without Node, Git or a logged-in GitHub CLI, what it said before is incomplete.
 
 If the user declines something, stop. Say what's still missing, and that typing `/project-setup` later starts the checks again.
