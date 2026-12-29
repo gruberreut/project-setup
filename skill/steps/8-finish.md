@@ -32,6 +32,8 @@ It comes last, so that nothing follows the two ways to go on. Adapt it to the pr
 >    - **Start building:** ask "what's next?". The first task will be <the task in words> (§ <N>).
 >    - **Add ideas:** list whatever comes to mind, in any order. The agent turns them into tasks.
 
+For a new part whose own first task isn't the one listed first, name it too: the user can ask for it directly.
+
 If no task is ready to start, say that instead of naming one, and put "Add ideas" first.
 
 Send nothing after it.
