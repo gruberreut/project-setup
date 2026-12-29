@@ -66,10 +66,23 @@ test("reports a job that's missing, or only commented out", () => {
 });
 
 test("reports a job that doesn't run its own command", () => {
-  assertOnlyProblem(problemsAfter("apps/orders/check-all.sh", "apps/shop/check-all.sh"), /"orders" doesn't contain "apps\/orders\/check-all\.sh"/);
-  assertOnlyProblem(problemsAfter("- run: scripts/check-process.sh", "# - run: scripts/check-process.sh"), /"process-checks" doesn't contain/);
-  assertOnlyProblem(problemsAfter("--history", "--staged"), /"secret-scan" doesn't contain/);
-  assertOnlyProblem(problemsAfter("needs.*.result", "needs.shop.result"), /"all-checks-passed" doesn't contain/);
+  assertOnlyProblem(problemsAfter("apps/orders/check-all.sh", "apps/shop/check-all.sh"), /"orders" needs a step with exactly "run: apps\/orders\/check-all\.sh"/);
+  assertOnlyProblem(problemsAfter("- run: scripts/check-process.sh", "# - run: scripts/check-process.sh"), /"process-checks" needs a step/);
+  assertOnlyProblem(problemsAfter("--history", "--staged"), /"secret-scan" needs a step/);
+  assertOnlyProblem(problemsAfter("needs.*.result", "needs.shop.result"), /doesn't look at the other jobs' results/);
+});
+
+test("reports a command that's only named, can be skipped, or whose failure is ignored", () => {
+  const step = "- run: apps/shop/check-all.sh";
+  for (const newStep of [
+    "- name: Run apps/shop/check-all.sh\n        run: npm test",
+    "- run: apps/shop/check-all.sh || true",
+    "- if: false\n        run: apps/shop/check-all.sh",
+    "- run: apps/shop/check-all.sh\n        if: github.actor == 'me'",
+  ]) {
+    assertOnlyProblem(problemsAfter(step, newStep), /"shop" needs a step/);
+  }
+  assert.deepEqual(problemsAfter(step, "- if: runner.debug\n        run: env\n      - name: Check\n        run: apps/shop/check-all.sh"), []);
 });
 
 test("reports a job that the final one doesn't wait for, also one that isn't a part's", () => {

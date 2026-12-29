@@ -86,6 +86,8 @@ function checkHooks() {
   writeFileSync(at(".gitattributes"), "*.txt -diff\n");
   assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /found a secret/);
   run("git", ["rm", "--quiet", "--force", ".gitattributes"]);
+  // A NUL byte makes git take the file for binary.
+  assertCommitBlocked("apps/shop/config.txt", `\0\ntoken = "${fakeKey}"\n`, /found a secret/);
 
   assertCommitBlocked("apps/shop/a.txt", "MISTAKE\n", /a\.txt:1:MISTAKE[^]*Commit blocked[^]*apps\/shop\/check-fast\.sh/);
   assertCommitBlocked("guidelines/EXTRA.md", "See `guidelines/GONE.md`.\n", /GONE\.md[^]*Commit blocked[^]*scripts\/check-process\.sh/);
@@ -121,6 +123,22 @@ function checkHistoryScan() {
   scan();
   rmSync(at(".gitleaksignore"));
 
+  // The message's advice has to hold after a squash merge too.
+  run("git", ["switch", "--quiet", "-c", "false-alarm", "main"]);
+  writeFileSync(at("apps/shop/config.txt"), secret);
+  writeFileSync(at(".gitleaksignore"), `${fingerprint.replace(/^[^:]+:/, "")}\n`);
+  commitSkippingHooks();
+  scan();
+  run("git", ["switch", "--quiet", "-c", "squashed", "main"]);
+  run("git", ["merge", "--quiet", "--squash", "false-alarm"]);
+  commitSkippingHooks();
+  scan();
+
+  run("git", ["switch", "--quiet", "-c", "taken-for-binary", "main"]);
+  writeFileSync(at("apps/shop/config.txt"), `\0\n${secret}`);
+  commitSkippingHooks();
+  scan({ shouldFail: true });
+
   run("git", ["switch", "--quiet", "-c", "hidden-by-attributes", "main"]);
   writeFileSync(at(".gitattributes"), "*.txt -diff\n");
   writeFileSync(at("apps/shop/config.txt"), secret);
@@ -134,6 +152,18 @@ function checkHistoryScan() {
   commitSkippingHooks();
   scan({ shouldFail: true });
 
+  run("git", ["switch", "--quiet", "-c", "inside-a-merge-of-three", "main"]);
+  run("git", ["branch", "side", "main"]);
+  for (const branch of ["side", "inside-a-merge-of-three"]) {
+    run("git", ["switch", "--quiet", branch]);
+    run("git", ["commit", "--quiet", "--no-verify", "--allow-empty", "-m", `Commit on ${branch}`]);
+  }
+  run("git", ["merge", "--quiet", "--no-ff", "--no-commit", "feat/cart", "side"]);
+  writeFileSync(at("apps/shop/config.txt"), secret);
+  commitSkippingHooks();
+  assert.equal(run("git", ["rev-list", "--count", "--min-parents=3", "HEAD"]).trim(), "1");
+  scan({ shouldFail: true });
+
   // The branches above still hold their secrets.
   run("git", ["switch", "--quiet", "feat/cart"]);
   scan();
@@ -142,11 +172,12 @@ function checkHistoryScan() {
   run("git", ["clone", "--quiet", "--depth", "1", `file://${project}`, shallowClone]);
   assert.match(run(path.join(shallowClone, "scripts/scan-for-secrets.sh"), ["--history"], { shouldFail: true }), /doesn't have the whole history/);
 
-  // Git can't list the history of a repo without commits, and Gitleaks alone reports success.
-  const emptyRepo = path.join(root, "empty");
-  run("git", ["init", "--quiet", emptyRepo]);
-  cpSync(at("scripts"), path.join(emptyRepo, "scripts"), { recursive: true });
-  assert.match(run(path.join(emptyRepo, "scripts/scan-for-secrets.sh"), ["--history"], { shouldFail: true }), /Git can't list the changes/);
+  // Git can't read an old commit's file, and Gitleaks alone reports success.
+  const damagedRepo = path.join(root, "damaged");
+  cpSync(project, damagedRepo, { recursive: true });
+  const lostFile = run("git", ["rev-parse", "HEAD:apps/shop/cart.txt"]).trim();
+  rmSync(path.join(damagedRepo, ".git/objects", lostFile.slice(0, 2), lostFile.slice(2)));
+  assert.match(run(path.join(damagedRepo, "scripts/scan-for-secrets.sh"), ["--history"], { shouldFail: true }), /Git can't read the whole history/);
 }
 
 try {

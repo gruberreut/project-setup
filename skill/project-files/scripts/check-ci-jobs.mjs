@@ -10,11 +10,9 @@ import { readProcessSettingsOrExit } from "./process-settings.mjs";
 
 const WORKFLOW = ".github/workflows/pr-checks.yml";
 const FINAL_JOB = "all-checks-passed";
-/** What each job must contain to do its work. */
 const JOBS_IN_EVERY_PROJECT = [
-  { name: "process-checks", mustContain: "scripts/check-process.sh" },
-  { name: "secret-scan", mustContain: "scripts/scan-for-secrets.sh --history" },
-  { name: FINAL_JOB, mustContain: "needs.*.result" },
+  { name: "process-checks", command: "scripts/check-process.sh" },
+  { name: "secret-scan", command: "scripts/scan-for-secrets.sh --history" },
 ];
 
 /**
@@ -38,23 +36,34 @@ function readJobs(workflow) {
   return { jobs, unreadable };
 }
 
+/** Whether a step runs exactly this command, so that its result can't be ignored, and is never skipped. */
+function alwaysRuns(jobLines, command) {
+  const steps = [];
+  for (const line of jobLines) {
+    if (/^ {6}- /.test(line)) steps.push([]);
+    steps.at(-1)?.push(line.replace(/^ {6}- /, "        "));
+  }
+  return steps.some((step) => step.includes(`        run: ${command}`) && !step.some((line) => /^ {8}if:/.test(line)));
+}
+
 /** @returns a message for each problem */
 export function findCiJobProblems(workflow, parts) {
   const { jobs, unreadable } = readJobs(workflow);
   if (jobs.size === 0) return ['found no jobs; expected a line "jobs:", then each job\'s name indented by two spaces'];
   const problems = unreadable.map((line) => `can't read "${line.trim()}"; expected a job's name indented by two spaces, such as "  shop:"`);
 
-  const expectedJobs = [...parts.map(({ name, folder }) => ({ name, mustContain: `${folder}/check-all.sh` })), ...JOBS_IN_EVERY_PROJECT];
-  for (const { name, mustContain } of expectedJobs) {
+  const expectedJobs = [...parts.map(({ name, folder }) => ({ name, command: `${folder}/check-all.sh` })), ...JOBS_IN_EVERY_PROJECT];
+  for (const { name, command } of expectedJobs) {
     if (!jobs.has(name)) problems.push(`there's no job "${name}"`);
-    else if (!jobs.get(name).some((line) => line.includes(mustContain))) problems.push(`the job "${name}" doesn't contain "${mustContain}"`);
+    else if (!alwaysRuns(jobs.get(name), command)) problems.push(`the job "${name}" needs a step with exactly "run: ${command}" and no "if"`);
   }
   for (const [name, lines] of jobs) {
     if (lines.some((line) => /\bcontinue-on-error:(?! *false$)/.test(line))) problems.push(`the job "${name}" uses continue-on-error, which can make a failure count as a success`);
   }
 
   const finalJob = jobs.get(FINAL_JOB);
-  if (!finalJob) return problems;
+  if (!finalJob) return [...problems, `there's no job "${FINAL_JOB}"`];
+  if (!finalJob.some((line) => line.includes("needs.*.result"))) problems.push(`the job "${FINAL_JOB}" doesn't look at the other jobs' results ("needs.*.result")`);
   if (!finalJob.some((line) => /^ {4}if: (?:always\(\)|\$\{\{ *always\(\) *\}\})$/.test(line))) {
     problems.push(`the job "${FINAL_JOB}" lacks "if: always()", so GitHub would skip it after a failure and count it as passed`);
   }

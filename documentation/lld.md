@@ -270,7 +270,8 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 | `pre-push` | For each branch being pushed: it isn't `main`, its name is `<type>/<short-description>`, and its commits change a task file or have a line `Tasks: none — <reason>`. The reason is required, and an unedited move into `tasks/done/` doesn't count |
 
 - **Git tells `pre-push` exactly what's being pushed,** so it checks the right branch. The original hooks could only guess it from the current one. Tags and deleted branches are ignored. Without an `origin/main` to compare with, the task check is skipped.
-- **The secret scan turns off git's colors and `.gitattributes`,** which can hide a change from Gitleaks without any error. It also stops if git fails, since Gitleaks would then report success. Ignoring `.gitattributes` needs Git 2.41 or later; an older one still scans everything else.
+- **The secret scan stops when git fails, turns off git's colors, and reads every file as text.** Otherwise Gitleaks can miss a change and still report success: with a damaged repo, with colored output, or with a file that git takes for binary because of `.gitattributes` or a NUL byte. For staged changes, reading everything as text needs Git 2.41 or later.
+- **A finding that the user settled** goes in `.gitleaksignore` without its commit, as `<file>:<rule>:<line>`, because a squash merge gives the change a new commit.
 - **The fast checks read the working folder,** not only what's staged, so an unfinished change left out of a commit can block it.
 - **A change to a shared library runs only its own fast checks** at commit. CI finds what it breaks in other parts.
 - **The setup's push to an empty `main`** uses `--no-verify`, and so does the push of any fix its first CI run needs. This ends when the rules on `main` are turned on. The only other exception is the throwaway PR, whose mistakes the hooks would stop.
@@ -289,7 +290,7 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 | `secret-scan` | Downloads Gitleaks at a fixed version and verifies its checksum, with `scripts/install-gitleaks-for-ci.sh`, then scans the whole history of the commit being checked, including what was added inside merge commits. Other branches are left out, or a secret on one of them would fail every PR |
 | `all-checks-passed` | Always runs, and fails unless every other job succeeded |
 
-**`scripts/check-ci-jobs.mjs`** fails when a part has no job with its name, that job doesn't run the part's `check-all.sh`, one of the three jobs above is missing or doesn't do its work, a job uses `continue-on-error`, a job is missing from the `needs` of `all-checks-passed` or named there without existing, or `all-checks-passed` lacks `if: always()`. Node can't read YAML without a package, so it reads the file as text and expects a fixed layout: job names indented by two spaces, and `needs` on one line. If it can't find these, it fails and says what it expected.
+**`scripts/check-ci-jobs.mjs`** fails when a part has no job with its name, that job has no step that runs exactly the part's `check-all.sh`, one of the three jobs above is missing or doesn't do its work, a job uses `continue-on-error`, a job is missing from the `needs` of `all-checks-passed` or named there without existing, or `all-checks-passed` lacks `if: always()`. Node can't read YAML without a package, so it reads the file as text and expects a fixed layout: job names indented by two spaces, and `needs` on one line. If it can't find these, it fails and says what it expected.
 
 Only GitHub's own actions are used, at a major version. `.nvmrc` holds the Node version for every project, since the process checks need Node whatever the stack.
 
