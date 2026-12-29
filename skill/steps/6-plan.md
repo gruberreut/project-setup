@@ -42,7 +42,7 @@ Nothing
   - the gaps to fill, from the fit check, and the optional ones the user declined
 - **GitHub:**
   - the settings and rules that will be changed. `7-set-up-project.md` or `7-add-part.md` says which
-  - the first tasks in order, each with its priority and what blocks it. Each step of the MVP is a `p1` task, small enough for one PR. The first is usually the LLD of the first feature, since design comes before code. Whatever can wait is `p3`, including parts for later. A task never has a higher priority than one that blocks it
+  - the first tasks in order, each with its priority and what blocks it. Each step of the MVP is a `p1` task, small enough for one PR. The first is usually the LLD of the first feature, since design comes before code. Whatever can wait is `p3`, including parts for later. A task never has a higher priority than one that blocks it. For a new part, its first feature is a `p1` task too: say where it comes in the project's own list
 - **Steps:** copy the title and the "Done when" line of every numbered section in `<skill>/steps/7-set-up-project.md`, or in `<skill>/steps/7-add-part.md` for a new part. Don't add, merge or reword steps. This is the only checklist in the plan.
 - **To clean up:** the temporary clone from step 3, with its path, if there is one. Otherwise "Nothing".
 

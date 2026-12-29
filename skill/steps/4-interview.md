@@ -25,7 +25,7 @@ If the user leaves a technical choice to you, such as with "whatever you suggest
 
 ## Topics for a new part
 
-Ask only about the part, one topic per message: what it does, how it connects to the other parts, what it stores or connects to, its stack (as in topic 5), and anything already decided.
+Start with an open question about which part to add: a task about a part for later is a guess, not an answer. Then ask only about that part, one topic per message: what it does, how it connects to the other parts, what it stores or connects to, its stack (as in topic 5), and anything already decided.
 
 ## What not to ask
 
