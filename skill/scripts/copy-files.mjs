@@ -15,7 +15,7 @@
 //   node copy-files.mjs <project> --typescript <kind>:<folder>... [--check-gaps]
 //     The same for the TypeScript preset instead of the process files: what all parts
 //     share goes in the project's root, and each part in its folder. For example:
-//     --typescript react-web:apps/shop --typescript library:packages/prices
+//     --typescript react-vite:apps/shop --typescript library:packages/prices
 //     --typescript root copies only what's shared, for a part that has no preset.
 // The project must be a git repo, since git knows which files are the project's own.
 import "../project-files/scripts/require-node-version.mjs";
@@ -99,7 +99,7 @@ export function planCopies(sourceRoot, projectRoot) {
   });
 }
 
-/** @returns { kind, folder, name } from "react-web:apps/shop" */
+/** @returns { kind, folder, name } from "react-vite:apps/shop" */
 export function parsePresetPart(text) {
   const [kind, folder = "", ...rest] = text.split(":");
   const name = folder.match(PART_FOLDER)?.[1];

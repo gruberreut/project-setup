@@ -15,7 +15,7 @@ import path from "node:path";
 import { promisify, stripVTControlCharacters } from "node:util";
 
 const PARTS = [
-  { name: "shop", folder: "apps/shop", kind: "react-web" },
+  { name: "shop", folder: "apps/shop", kind: "react-vite" },
   { name: "orders", folder: "apps/orders", kind: "server" },
   { name: "prices", folder: "packages/prices", kind: "library" },
 ];
@@ -165,7 +165,7 @@ function checkHooks() {
 
 async function checkParts() {
   // A copy next to the web part uses the same packages, so both lists of mistakes run at once.
-  const webPart = PARTS.find(({ kind }) => kind === "react-web");
+  const webPart = PARTS.find(({ kind }) => kind === "react-vite");
   const webPartCopy = { ...webPart, folder: `${webPart.folder}-copy` };
   cpSync(at(webPart.folder), at(webPartCopy.folder), { recursive: true });
   await Promise.all([...PARTS.map((part) => checkPart(part, MISTAKES_IN_ANY_PART)), checkPart(webPartCopy, MISTAKES_IN_A_REACT_PART)]);
