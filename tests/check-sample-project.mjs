@@ -15,7 +15,7 @@ import path from "node:path";
 import { promisify, stripVTControlCharacters } from "node:util";
 
 const PARTS = [
-  { name: "shop", folder: "apps/shop", kind: "web" },
+  { name: "shop", folder: "apps/shop", kind: "react-web" },
   { name: "orders", folder: "apps/orders", kind: "server" },
   { name: "prices", folder: "packages/prices", kind: "library" },
 ];
@@ -54,7 +54,7 @@ const MISTAKES_IN_ANY_PART = [
   { what: "a type in a test", file: "src/mistake.test.ts", text: `${TEST_IMPORT}const a: number = "1";\ntest("a", () => expect(a).toBe("1"));\n`, caughtBy: /src\/mistake\.test\.ts.*TS2322/ },
   { what: "a failing test", file: "src/mistake.spec.ts", text: `${TEST_IMPORT}test("adds", () => expect(1 + 1).toBe(3));\n`, caughtBy: /FAIL +src\/mistake\.spec\.ts/, onlyInCheckAll: true },
 ];
-const MISTAKES_IN_A_WEB_PART = [
+const MISTAKES_IN_A_REACT_PART = [
   {
     what: "a React hook",
     file: "src/Mistake.tsx",
@@ -165,10 +165,10 @@ function checkHooks() {
 
 async function checkParts() {
   // A copy next to the web part uses the same packages, so both lists of mistakes run at once.
-  const webPart = PARTS.find(({ kind }) => kind === "web");
+  const webPart = PARTS.find(({ kind }) => kind === "react-web");
   const webPartCopy = { ...webPart, folder: `${webPart.folder}-copy` };
   cpSync(at(webPart.folder), at(webPartCopy.folder), { recursive: true });
-  await Promise.all([...PARTS.map((part) => checkPart(part, MISTAKES_IN_ANY_PART)), checkPart(webPartCopy, MISTAKES_IN_A_WEB_PART)]);
+  await Promise.all([...PARTS.map((part) => checkPart(part, MISTAKES_IN_ANY_PART)), checkPart(webPartCopy, MISTAKES_IN_A_REACT_PART)]);
   rmSync(at(webPartCopy.folder), { recursive: true });
 }
 

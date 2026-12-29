@@ -149,29 +149,36 @@ test("compares the project's files with the skill's", (t) => {
 });
 
 test("reads a TypeScript part, and refuses an unknown kind or a folder the preset can't be used in", () => {
-  assert.deepEqual(parsePresetPart("web:apps/shop"), { kind: "web", folder: "apps/shop", name: "shop" });
+  assert.deepEqual(parsePresetPart("react-web:apps/shop"), { kind: "react-web", folder: "apps/shop", name: "shop" });
   assert.deepEqual(parsePresetPart("library:packages/unit-prices"), { kind: "library", folder: "packages/unit-prices", name: "unit-prices" });
-  for (const text of ["web", "mobile:apps/shop", "web:shop", "web:../shop", "web:apps/../shop", "web:apps/shop/", "web:apps/shop/admin", "web:apps/Shop", "web:apps/shop:x"]) {
-    assert.throws(() => parsePresetPart(text), /expected <kind>:<folder>/, text);
+  for (const text of ["react-web", "web:apps/shop", "root:apps/shop", "react-web:shop", "react-web:../shop", "react-web:apps/../shop", "react-web:apps/shop/", "react-web:apps/shop/admin", "react-web:apps/Shop", "react-web:apps/shop:x"]) {
+    assert.throws(() => parsePresetPart(text), /expected root, or <kind>:<folder>/, text);
   }
 });
 
 test("refuses two TypeScript parts with one name, in the same folder or not", () => {
-  assert.equal(parsePresetParts(["web:apps/shop", "library:packages/prices"]).length, 2);
-  assert.throws(() => parsePresetParts(["web:apps/shop", "server:apps/shop"]), /two parts are named "shop"/);
-  assert.throws(() => parsePresetParts(["web:apps/shop", "library:packages/shop"]), /two parts are named "shop"/);
+  assert.equal(parsePresetParts(["react-web:apps/shop", "library:packages/prices"]).length, 2);
+  assert.throws(() => parsePresetParts(["react-web:apps/shop", "server:apps/shop"]), /two parts are named "shop"/);
+  assert.throws(() => parsePresetParts(["react-web:apps/shop", "library:packages/shop"]), /two parts are named "shop"/);
+});
+
+test("copies only the TypeScript preset's shared files for a part that has no preset", (t) => {
+  const { project } = setUp(t);
+  const targets = planPresetCopies(path.join(import.meta.dirname, "../typescript"), project, parsePresetParts(["root"])).map(({ target }) => target);
+  assert.ok(targets.includes("tsconfig.base.json"));
+  assert.deepEqual(targets.filter((file) => file.includes("/")), []);
 });
 
 test("copies the TypeScript preset's shared files once, and each part into its folder with its name", (t) => {
   const { project, read } = setUp(t, { "package.json": "{}\n" });
   const preset = path.join(project, "../preset");
-  const presetFiles = { "root/package.json": "new\n", "root/dot-npmrc": "a=b\n", "web/package.json": "@{{PACKAGE_NAME}}/{{PART_NAME}}\n", "web/check-all.sh": "echo\n", "server/server.ts": "x\n" };
+  const presetFiles = { "root/package.json": "new\n", "root/dot-npmrc": "a=b\n", "react-web/package.json": "@{{PACKAGE_NAME}}/{{PART_NAME}}\n", "react-web/check-all.sh": "echo\n", "server/server.ts": "x\n" };
   for (const [file, text] of Object.entries(presetFiles)) {
     mkdirSync(path.dirname(path.join(preset, file)), { recursive: true });
     writeFileSync(path.join(preset, file), text);
   }
-  chmodSync(path.join(preset, "web/check-all.sh"), 0o755);
-  const plan = () => planPresetCopies(preset, project, [parsePresetPart("web:apps/shop"), parsePresetPart("web:apps/admin")]);
+  chmodSync(path.join(preset, "react-web/check-all.sh"), 0o755);
+  const plan = () => planPresetCopies(preset, project, [parsePresetPart("react-web:apps/shop"), parsePresetPart("react-web:apps/admin")]);
 
   assert.deepEqual(findUncopied(preset, project, plan()), [".npmrc", "apps/shop/check-all.sh", "apps/shop/package.json", "apps/admin/check-all.sh", "apps/admin/package.json"]);
   const { copied, skipped } = copyFiles(preset, project, { copies: plan() });

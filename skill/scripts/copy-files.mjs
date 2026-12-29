@@ -15,7 +15,8 @@
 //   node copy-files.mjs <project> --typescript <kind>:<folder>... [--check-gaps]
 //     The same for the TypeScript preset instead of the process files: what all parts
 //     share goes in the project's root, and each part in its folder. For example:
-//     --typescript web:apps/shop --typescript library:packages/prices
+//     --typescript react-web:apps/shop --typescript library:packages/prices
+//     --typescript root copies only what's shared, for a part that has no preset.
 // The project must be a git repo, since git knows which files are the project's own.
 import "../project-files/scripts/require-node-version.mjs";
 import { execFileSync } from "node:child_process";
@@ -25,7 +26,11 @@ import { parseArgs } from "node:util";
 
 const PROJECT_FILES = path.join(import.meta.dirname, "../project-files");
 const TYPESCRIPT_PRESET = path.join(import.meta.dirname, "../typescript");
-const PART_KINDS = ["web", "server", "library"];
+/** The preset's folder for what all parts share. Each of its other folders is a kind of part. */
+const SHARED_FOLDER = "root";
+const PART_KINDS = readdirSync(TYPESCRIPT_PRESET, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && entry.name !== SHARED_FOLDER)
+  .map(({ name }) => name);
 // The preset's files point to the root as ../../, so a part is always two folders deep.
 const PART_FOLDER = /^(?:apps|packages)\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/;
 const DECISIONS_FOLDER = "documentation/decisions";
@@ -94,19 +99,19 @@ export function planCopies(sourceRoot, projectRoot) {
   });
 }
 
-/** @returns { kind, folder, name } from "web:apps/shop" */
+/** @returns { kind, folder, name } from "react-web:apps/shop" */
 export function parsePresetPart(text) {
   const [kind, folder = "", ...rest] = text.split(":");
   const name = folder.match(PART_FOLDER)?.[1];
   if (!PART_KINDS.includes(kind) || !name || rest.length) {
-    throw new Error(`--typescript ${text}: expected <kind>:<folder>, with ${PART_KINDS.join(", ")} as the kind and a folder such as apps/shop or packages/prices`);
+    throw new Error(`--typescript ${text}: expected ${SHARED_FOLDER}, or <kind>:<folder> with ${PART_KINDS.join(", ")} as the kind and a folder such as apps/shop or packages/prices`);
   }
   return { kind, folder, name };
 }
 
-/** Reads every --typescript option. A shared folder would mix two parts, and npm refuses two packages with one name. */
+/** Reads every --typescript option. The shared files are always copied, so "root" adds no part. A shared folder would mix two parts, and npm refuses two packages with one name. */
 export function parsePresetParts(texts) {
-  const parts = texts.map(parsePresetPart);
+  const parts = texts.filter((text) => text !== SHARED_FOLDER).map(parsePresetPart);
   const repeated = parts.find(({ name }, index) => parts.findIndex((part) => part.name === name) !== index);
   if (repeated) throw new Error(`--typescript: two parts are named "${repeated.name}"`);
   return parts;
@@ -123,7 +128,7 @@ export function planPresetCopies(presetRoot, projectRoot, parts) {
       const target = path.posix.join(targetFolder, projectPathOf(path.posix.relative(sourceFolder, source)));
       return { source, target, partName, exists: isTaken(path.join(projectRoot, target)) };
     });
-  return [...planFolder("root", ""), ...parts.flatMap(({ kind, folder, name }) => planFolder(kind, folder, name))];
+  return [...planFolder(SHARED_FOLDER, ""), ...parts.flatMap(({ kind, folder, name }) => planFolder(kind, folder, name))];
 }
 
 /**
