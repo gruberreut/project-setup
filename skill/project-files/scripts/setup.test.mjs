@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -30,6 +30,9 @@ function createClone(t, { node = `exec "${process.execPath}" "$@"`, gitleaks = G
   }
   if (node !== null) addExecutable(path.join(tools, "node"), node);
   if (gitleaks !== null) addExecutable(path.join(tools, "gitleaks"), gitleaks);
+
+  mkdirSync(path.join(repo, ".githooks"));
+  for (const hook of ["pre-commit", "pre-push"]) addExecutable(path.join(repo, ".githooks", hook), "exit 0");
 
   const env = { ...process.env, ...NO_GIT_SETTINGS };
   const git = (...args) => spawnSync("git", args, { cwd: repo, env, encoding: "utf8" }).stdout.trim();
@@ -91,6 +94,28 @@ test("stops when git's own hooks folder has a hook in use, not for samples", (t)
 
   rmSync(path.join(hooksFolder, "post-merge"));
   assert.equal(setUp().status, 0);
+});
+
+test("stops when a hook is missing or isn't executable, since git would skip it", (t) => {
+  const { setUp, repo, hooksPath } = createClone(t);
+  const hook = path.join(repo, ".githooks/pre-push");
+  for (const breakHook of [() => chmodSync(hook, 0o644), () => rmSync(hook)]) {
+    breakHook();
+    const { status, stderr } = setUp();
+    assert.equal(status, 1);
+    assert.match(stderr, /pre-push is missing or isn't executable/);
+    assert.equal(hooksPath(), "");
+  }
+});
+
+test("stops in a subfolder of another git repo", (t) => {
+  const { setUp, repo, hooksPath } = createClone(t);
+  rmSync(path.join(repo, ".git"), { recursive: true });
+  execFileSync("git", ["init", "--quiet", path.dirname(repo)]);
+  const { status, stderr } = setUp();
+  assert.equal(status, 1);
+  assert.match(stderr, /inside another git repo/);
+  assert.equal(hooksPath(), "");
 });
 
 test("stops outside a git repo", (t) => {

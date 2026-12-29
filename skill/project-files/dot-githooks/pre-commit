@@ -15,7 +15,18 @@ MSG
   exit 1
 fi
 
-if ! gitleaks git --pre-commit --staged --redact --verbose --no-banner; then
+# Gitleaks reads the output of `git diff`, and reports no secrets when it can't: when
+# the user's settings always color it, or .gitattributes hides a file's changes.
+# An empty tree as the source of attributes ignores .gitattributes (Git 2.41 or later).
+scan_staged_changes() {
+  GIT_ATTR_SOURCE=$(git hash-object -t tree /dev/null) \
+    GIT_CONFIG_COUNT=2 \
+    GIT_CONFIG_KEY_0=color.ui GIT_CONFIG_VALUE_0=false \
+    GIT_CONFIG_KEY_1=color.diff GIT_CONFIG_VALUE_1=false \
+    gitleaks git --pre-commit --staged --redact --verbose --no-banner
+}
+
+if ! scan_staged_changes; then
   cat >&2 <<'MSG'
 Commit blocked: Gitleaks found a secret in the staged changes, or couldn't run (see
 above). Move a real secret out of the repo. If the user confirms that it's a false

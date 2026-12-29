@@ -26,6 +26,11 @@ if ! command -v git >/dev/null; then
   report "Git isn't installed: https://git-scm.com/downloads"
 elif ! git rev-parse --git-dir >/dev/null 2>&1; then
   report "This folder isn't a git repo, so it has no hooks to turn on."
+elif [ -n "$(git rev-parse --show-prefix)" ]; then
+  report "This folder is inside another git repo, $(git rev-parse --show-toplevel), which would look for the hooks there. Run git init here first."
+elif ! [ -x .githooks/pre-commit ] || ! [ -x .githooks/pre-push ]; then
+  # Git skips a missing hook silently, and one that isn't executable.
+  report ".githooks/pre-commit or .githooks/pre-push is missing or isn't executable, so git would skip it."
 else
   # Git uses one hooks folder at a time, so turning ours on would silently turn off
   # any hook that's already in use.

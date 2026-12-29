@@ -6,10 +6,10 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git commit*)",
+            "if": "Bash(git *)",
             "command": "node",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/remind-at-commit.mjs"],
-            "statusMessage": "Reminding about task files and feedback..."
+            "statusMessage": "Checking whether this is a commit..."
           }
         ]
       }

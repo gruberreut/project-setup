@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { runsGitCommit } from "../skill/project-files/dot-claude/hooks/remind-at-commit.mjs";
@@ -14,6 +15,11 @@ test("recognizes a commit, also in a longer command", () => {
   for (const command of ["git status", "git log --grep commit", "git commit-tree abc", "echo $(date)", "legit commit"]) {
     assert.equal(runsGitCommit(command), false, command);
   }
+});
+
+test("the filter in the settings lets every form of a commit through", () => {
+  const settings = JSON.parse(readFileSync(path.join(path.dirname(HOOK), "../settings.json"), "utf8"));
+  assert.equal(settings.hooks.PreToolUse[0].hooks[0].if, "Bash(git *)");
 });
 
 test("gives Claude the reminder at a commit, and blocks nothing", () => {

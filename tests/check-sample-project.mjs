@@ -76,6 +76,14 @@ function checkHooks() {
   // Made here, so that no key is ever in this repo.
   const fakeKey = `ghp_${randomBytes(18).toString("hex")}`;
   assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /RuleID: +github-pat[^]*found a secret/);
+  // Settings that hide the key from Gitleaks unless the hook turns them off.
+  run("git", ["config", "color.ui", "always"]);
+  assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /found a secret/);
+  run("git", ["config", "--unset", "color.ui"]);
+  writeFileSync(at(".gitattributes"), "*.txt -diff\n");
+  assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /found a secret/);
+  run("git", ["rm", "--quiet", "--force", ".gitattributes"]);
+
   assertCommitBlocked("apps/shop/a.txt", "MISTAKE\n", /a\.txt:1:MISTAKE[^]*Commit blocked[^]*apps\/shop\/check-fast\.sh/);
   assertCommitBlocked("guidelines/EXTRA.md", "See `guidelines/GONE.md`.\n", /GONE\.md[^]*Commit blocked[^]*scripts\/check-process\.sh/);
 

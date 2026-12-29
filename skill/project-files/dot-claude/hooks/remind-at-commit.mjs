@@ -12,8 +12,8 @@ const REMINDER =
   "run the learn-from-feedback skill for each one that hasn't been through it, and show the user the result.";
 
 /**
- * The filter in .claude/settings.json isn't enough: Claude Code also runs the hook
- * for a command it can't match, such as one with $(...).
+ * The filter in .claude/settings.json lets every git command through, since one for
+ * `git commit` would miss `git -C <folder> commit`.
  */
 export const runsGitCommit = (command) => /(?:^|[^\w.-])git(?:\s+-[cC]\s+\S+)*\s+commit(?![\w-])/.test(command);
 
