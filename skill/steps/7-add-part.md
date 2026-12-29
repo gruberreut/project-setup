@@ -115,7 +115,7 @@ Done when: GitHub blocked its merge, and the PR and its branch are gone.
 Follow the section with the same title, with these differences:
 
 - **Start from the part's branch,** not from `main`, so that the new CI job is tested too. Everything on it must be pushed.
-- **Make a mistake in the new part,** and in each existing part whose commands or CI job step 1 added. Only those parts' jobs and `all-checks-passed` must fail.
+- **Make a mistake in the new part,** and in each existing part whose commands or CI job step 1 added. Only those parts' jobs and `all-checks-passed` must fail. The PR's text names them.
 - **Go back to the part's branch** afterwards, and check that the part's PR is still open, passes, and has no commit from the throwaway branch.
 
 Leave the part's PR open. The user reviews and merges it.
