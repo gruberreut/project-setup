@@ -1,0 +1,6 @@
+{
+  "name": "@{{PACKAGE_NAME}}/{{PART_NAME}}",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts"
+}

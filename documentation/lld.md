@@ -43,6 +43,7 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 - Some files have a neutral name here, because Claude Code's documentation doesn't say whether a `SKILL.md` or `AGENTS.md` nested in a skill is loaded as a real one. The script restores the names: `AGENTS.template.md` becomes `AGENTS.md`, the same for `CLAUDE.md` and `SKILL.md`, and a `dot-` folder gets its dot.
 - It gives each process decision record the next available number, after any in the project or on its remote branches. Files that git ignores don't count. A record whose title is already there is skipped, so repeating the step adds no duplicates.
 - A gap is written `{{PROJECT_NAME}}`: capitals and underscores, with no spaces, which can't be confused with GitHub's `${{ … }}`. After the gaps are filled, `copy-files.mjs --check-gaps` fails if any is left, or if a file other than a decision record was never copied.
+- `copy-files.mjs --typescript <kind>:<folder>` copies the TypeScript preset instead: what all parts share into the root, and a `react-vite`, `server` or `library` part into its folder, with its name filled in. It can be repeated, and works with `--check-gaps`. `--typescript root` copies only the shared files, for a TypeScript part that has no preset. Two parts can't have the same name.
 - `copy-files.mjs --compare` lists the process files that are missing in a project or differ from the skill's. The harness review uses it.
 
 ## Steps
@@ -52,7 +53,7 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 | 1 | **Check for a newer version** | The skill is current, or the user chose to go on, or it couldn't be checked |
 | 2 | **Check the prerequisites** | Everything needed is installed and logged in |
 | 3 | **Look at the folder and its GitHub repo** | The user knows what was found, and which path is followed |
-| 4 | **Interview** | The user confirmed a short summary of the answers |
+| 4 | **Interview** | The user confirmed the summary of everything that was chosen |
 | 5 | **Check what the plan depends on** | Every tool the chosen stacks need is installed, and any secret found in old commits is settled |
 | 6 | **Plan** | The user approved the plan, and it's saved |
 | 7 | **Carry out the plan** | Every step in the saved plan is ticked |
@@ -158,14 +159,16 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 | 2 | The MVP: the smallest version worth using, and what can wait | The HLD and the first tasks |
 | 3 | How people use the MVP: web, phone, command line or other programs | The agent proposes only the parts the MVP needs, and the user confirms them |
 | 4 | What the MVP stores or connects to | Each part's needs, its tests and its CI job |
-| 5 | The stack of each part, one question per part | TypeScript is named as the default, with whether it fits and realistic alternatives |
+| 5 | The stack of each part, one question per part | TypeScript is named as the default, with whether it fits and realistic alternatives. For a web part in TypeScript, the same goes for its framework and build tool, with React and Vite as the default |
 | 6 | Anything already decided or required, such as hosting | So the plan doesn't contradict it |
 | 7 | The project's name, and the name of its GitHub repo if there's none yet | Creating the repo, which is public |
 
 - **What can wait becomes a task.** That includes ideas mentioned in passing and parts for later: "a mobile app someday" becomes a low-priority task to add that part with the skill, and the HLD lists it as postponed.
 - **The MVP becomes `p1` tasks,** small enough for one PR each, with "Blocked by" where one needs another. The first is usually the LLD of the first feature, since design comes before code. What can wait is `p3`.
 - **If the project is past its MVP,** topic 2 asks about the next milestone.
-- **Tools aren't asked about.** The plan proposes them with reasons, and the user changes them there.
+- **React with Vite fits an app that runs only in the browser,** such as one that people log in to. For public pages that must be found in search or load fast on the first visit, the agent proposes a framework that renders on the server, such as Next.js or React Router.
+- **The interview ends with a summary that the user confirms.** It lists everything that was chosen: what the app does, the MVP and what can wait, each part with its folder, language, framework and build tool, what it stores or connects to, and the names of the project and its repo. It marks each default that the user didn't choose themselves, such as React with Vite, so that none goes unnoticed. The user can change anything, and then gets the corrected summary. Nothing goes on without a clear yes.
+- **Smaller tools aren't asked about,** such as the linter or the test runner. The plan proposes them with reasons, and the user changes them there.
 - **Folders aren't asked about.** A part goes in `apps/<name>`, or `packages/<name>` for a library other parts use. This holds even for a single part, so adding a second never moves the first.
 - **Design details aren't asked about.** What's still unclear goes in the draft HLD's "Open questions".
 
@@ -312,21 +315,25 @@ The principle is in decision record 0001: prefer stable, mature tools.
 | Need | Tool |
 |---|---|
 | Formatting | Prettier with its defaults |
-| Linting | ESLint with `typescript-eslint`'s type-aware recommended rules. Any warning fails. Web parts add the React rules, and Stylelint if they have CSS |
+| Linting | ESLint with `typescript-eslint`'s type-aware recommended rules. Any warning fails. React web parts add the rules of React Hooks and React Refresh, and Stylelint, which passes when there's no CSS |
 | Type checks | TypeScript with one shared strict configuration, which also covers the tests |
-| Tests | Vitest |
-| Build | Vite for a web part. A server or library runs from source with `tsx`, as in the original project, so the plan lists its build as not needed yet |
+| Tests | Vitest. React web parts add Testing Library and jsdom |
+| Build | Vite for a React web part. A server or library runs from source with `tsx`, as in the original project, so the plan lists its build as not needed yet |
 | Pinned versions | One `package-lock.json`, installed with `npm ci`. `.nvmrc` and `engine-strict` fix the Node version |
 | Running locally | `npm run dev` in each part that runs |
 
+**React with Vite is the only preset for a web part so far.** For another framework, the agent copies only the shared files, and writes the part's own configuration from the framework's current documentation. The part has the same two commands, and every check is shown to fail, as for any other stack. When a framework is used often enough, it gets a preset: a new folder in `skill/typescript/`, which the copy script finds by itself, and a part in the sample project.
+
 **Files:**
 
-- **Root:** `package.json` with workspaces, `.npmrc`, `tsconfig.base.json`, `eslint.config.base.js`, `.prettierrc.json` and `.prettierignore`.
-- **Each part:** `package.json`, `tsconfig.json`, `eslint.config.js`, a Vitest or Vite configuration, `check-fast.sh`, `check-all.sh`, and one small source file with a test, so that every check has something to check.
+In `skill/typescript/`: `root/`, one complete folder for each kind of part (`react-vite/`, `server/`, `library/`), and `ci-job.yml`, the job that the agent adds to the workflow for each part.
 
-Prettier runs on each part's folder with one shared configuration. The copied process files are ignored: they must stay identical in every project.
+- **Root:** `package.json` with workspaces, `.npmrc`, `tsconfig.base.json`, `eslint.config.base.js`, `.prettierrc.yaml` and `.prettierignore`.
+- **Each part:** `package.json`, `tsconfig.json`, `eslint.config.js`, `check-fast.sh`, `check-all.sh`, and one small source file with a test, so that every check has something to check. A React web part also has a Vite configuration, with a `tsconfig` of its own: it runs in Node, and its types would otherwise let browser code use Node's features. The others use Vitest's defaults.
 
-**Versions to test when the preset is built:** Node 26 (the newest long-term version), TypeScript 6.0, ESLint 10, `typescript-eslint` 8, Prettier 3, Vitest 5, Vite 8, Stylelint 18, React 19. The preset holds the versions that passed. Setup takes newer minor and patch versions of them, but never a new major version. TypeScript stays on 6.0, because `typescript-eslint` supports only versions below 6.1.
+Prettier runs on each part's folder with one shared configuration. `.prettierrc.yaml` has no options on purpose: it tells editors that the project uses Prettier, and stops Prettier from using a config in a folder above. It's YAML because Prettier doesn't accept a comment in a `.json` config. It's started from the root, because it reads `.prettierignore` only from the folder it runs in. The copied process files are ignored: they must stay identical in every project. So is all Markdown, since the process checks read it as text. The configuration files in the root are formatted by `npm run format`, but no check covers them.
+
+**Tested versions:** Node 26 (the newest long-term version), TypeScript 6.0, ESLint 10, `typescript-eslint` 8, Prettier 3, Vitest 5, Vite 8, Stylelint 18, React 19. The preset's `package.json` files hold the exact versions that passed. Setup takes newer minor and patch versions of them, but never a new major version. TypeScript stays on 6.0, because `typescript-eslint` supports only versions below 6.1.
 
 **Not covered:** accessibility linting. `eslint-plugin-jsx-a11y` was last released in October 2024 and doesn't declare support for ESLint 10. The plan of a project with a web part lists this as an unmet need.
 
@@ -409,7 +416,7 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 | Job | What it checks |
 |---|---|
 | `script-tests` | The tests of every script, copied or not |
-| `sample-project` | Copies the files into an empty folder with example settings and one TypeScript web part. Then runs `setup.sh`, `check-process.sh` and `check-all.sh`, and confirms that the hooks block a fake key, a badly named branch and a push to `main`. The fake key is generated during the test, so it's never in this repo |
+| `sample-project` | Copies the files into an empty folder with example settings and a TypeScript part of each kind, and installs the newest versions that the preset allows, as a real setup does. Then runs `setup.sh`, `check-process.sh` and each `check-all.sh`, and confirms that each tool catches a mistake and that the hooks block a fake key, a badly named branch and a push to `main`. The fake key is generated during the test, so it's never in this repo |
 | `leftovers` | Fails if a shipped file holds a name from the original project or one of its part folders, or a task number (`§` and a digit). Test files may use task numbers, since they test them |
 
 **CI can't test** the interview, the plan or what the agent writes. The throwaway projects do.
@@ -424,7 +431,7 @@ Each row is one PR with its own issue, opened after this LLD is approved.
 | 2 | `copy-files.mjs`, the guides, templates, decision records and copied skills, and the `sample-project` job without a part | The process checks pass in the sample |
 | 3 | The git hooks, `setup.sh` and the reminder | The sample's hooks block what they should |
 | 4 | The CI workflow and `check-ci-jobs.mjs` | Its tests, and the sample |
-| 5 | The TypeScript preset | The sample gets its web part |
+| 5 | The TypeScript preset | The sample gets a part of each kind |
 | 6 | `SKILL.md` and its steps up to the saved plan: version, prerequisites, folder and GitHub repo, interview, secrets in old commits, plan | A throwaway folder |
 | 7 | Carrying out the plan: parts, GitHub, rules and throwaway PR | The first throwaway project |
 | 8 | The fit check and adding a part | A part added to a throwaway project |

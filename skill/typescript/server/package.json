@@ -1,0 +1,11 @@
+{
+  "name": "@{{PACKAGE_NAME}}/{{PART_NAME}}",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}

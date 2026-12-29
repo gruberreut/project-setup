@@ -1,17 +1,25 @@
 #!/usr/bin/env node
-// Builds a small project from the files the skill copies, and runs the process
-// checks and git hooks in it. Catches a file that works alone but not with the
-// others. Needs Gitleaks.
+// Builds a small project from the files the skill copies, with a TypeScript part of
+// each kind, and runs its checks and git hooks. Catches a file that works alone but not
+// with the others. Needs Gitleaks, and the npm registry: like a real setup, it installs
+// the newest versions that the preset allows.
 //
 // Usage: node tests/check-sample-project.mjs [--keep]
 //   --keep  don't delete the project, and print where it is
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { promisify, stripVTControlCharacters } from "node:util";
 
+const PARTS = [
+  { name: "shop", folder: "apps/shop", kind: "react-vite" },
+  { name: "orders", folder: "apps/orders", kind: "server" },
+  { name: "prices", folder: "packages/prices", kind: "library" },
+];
+const CI_JOB = readFileSync(path.join(import.meta.dirname, "../skill/typescript/ci-job.yml"), "utf8").trimEnd();
 const COPY_FILES = path.join(import.meta.dirname, "../skill/scripts/copy-files.mjs");
 /** What the agent would write into the gaps. */
 const GAP_VALUES = {
@@ -21,8 +29,9 @@ const GAP_VALUES = {
   COMMANDS: "scripts/next-number.sh section   # the next free task number",
   HOW_TO_TRY_THE_APP: "There's nothing to run yet.",
   BUG_TASK_NUMBER: "0",
-  PART_JOBS: "  shop:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: apps/shop/check-all.sh",
-  PART_JOB_NAMES: "shop",
+  PART_JOBS: PARTS.map(({ name, folder }) => CI_JOB.replaceAll("{{PART_NAME}}", name).replaceAll("{{PART_FOLDER}}", folder)).join("\n\n"),
+  PART_JOB_NAMES: PARTS.map(({ name }) => name).join(", "),
+  PACKAGE_NAME: "corner-shop",
   BASELINE_ROW: "| 2027-01-15 | baseline | 50 | 900 | 0 | 950 | 150 |",
 };
 
@@ -32,9 +41,32 @@ const GIT_ENV = {
   GIT_CONFIG_SYSTEM: "/dev/null",
   ...{ GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.com", GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com" },
 };
-/** Stands in for a real part: its check fails on a file that holds "MISTAKE". */
-const PART = { name: "shop", folder: "apps/shop" };
-const PART_CHECK = '#!/usr/bin/env bash\ncd "$(dirname "$0")" && ! grep -rn --exclude=check-fast.sh MISTAKE .\n';
+const TYPESCRIPT_OPTIONS = PARTS.flatMap(({ kind, folder }) => ["--typescript", `${kind}:${folder}`]);
+
+const TEST_IMPORT = 'import { expect, test } from "vitest";\n\n';
+/** Each is caught by one tool only, so a tool that stopped working can't hide behind another. */
+const MISTAKES_IN_ANY_PART = [
+  { what: "formatting", file: "src/mistake.ts", text: "export const a  = 1;\n", caughtBy: /\[warn\] \S*src\/mistake\.ts/ },
+  { what: "a lint rule", file: "src/mistake.ts", text: "export const a = 1;\ndebugger;\n", caughtBy: /no-debugger/ },
+  { what: "a type-aware lint rule", file: "src/mistake.mts", text: "export function start() {\n  Promise.resolve();\n}\n", caughtBy: /no-floating-promises/ },
+  { what: "a lint warning", file: "src/mistake.ts", text: "// eslint-disable-next-line no-debugger\nexport const a = 1;\n", caughtBy: /Unused eslint-disable directive/ },
+  { what: "a type", file: "src/mistake.ts", text: 'export const a: number = "1";\n', caughtBy: /src\/mistake\.ts.*TS2322/ },
+  { what: "a type in a test", file: "src/mistake.test.ts", text: `${TEST_IMPORT}const a: number = "1";\ntest("a", () => expect(a).toBe("1"));\n`, caughtBy: /src\/mistake\.test\.ts.*TS2322/ },
+  { what: "a failing test", file: "src/mistake.spec.ts", text: `${TEST_IMPORT}test("adds", () => expect(1 + 1).toBe(3));\n`, caughtBy: /FAIL +src\/mistake\.spec\.ts/, onlyInCheckAll: true },
+];
+const MISTAKES_IN_A_REACT_PART = [
+  {
+    what: "a React hook",
+    file: "src/Mistake.tsx",
+    text: 'import { useState } from "react";\n\nexport function Mistake({ on }: { on: boolean }) {\n  if (on) useState(1);\n  return null;\n}\n',
+    caughtBy: /react-hooks\/rules-of-hooks/,
+  },
+  { what: "a file that can't be refreshed", file: "src/Mistake.tsx", text: "export const limit = () => 1;\n\nexport function Mistake() {\n  return <p>{limit()}</p>;\n}\n", caughtBy: /react-refresh\/only-export-components/ },
+  { what: "browser code that uses Node", file: "src/mistake.ts", text: "export const platform = process.platform;\n", caughtBy: /src\/mistake\.ts.*TS2591/ },
+  { what: "the Vite configuration", file: "vite.config.ts", text: 'export const port: number = "1";\n', caughtBy: /vite\.config\.ts.*TS2322/ },
+  { what: "CSS", file: "src/mistake.css", text: "a {\n  colr: red;\n}\n", caughtBy: /property-no-unknown/ },
+  { what: "the build", file: "index.html", text: '<script type="module" src="/src/gone.tsx"></script>\n', caughtBy: /gone\.tsx/, onlyInCheckAll: true },
+];
 
 const root = mkdtempSync(path.join(tmpdir(), "sample-project-"));
 const project = path.join(root, "project");
@@ -48,14 +80,42 @@ function run(command, args, { shouldFail = false } = {}) {
   return output;
 }
 
-function fillGaps() {
-  const gapLines = run("node", [COPY_FILES, project, "--check-gaps"], { shouldFail: true });
+function fillGaps(options = []) {
+  const gapLines = run("node", [COPY_FILES, project, "--check-gaps", ...options], { shouldFail: true });
   const files = new Set([...gapLines.matchAll(/^ {2}(.+):\d+ {2}\{\{/gm)].map(([, file]) => file));
   for (const file of files) {
     const text = readFileSync(at(file), "utf8").replace(/\{\{([A-Z_]+)\}\}/g, (gap, name) => GAP_VALUES[name] ?? gap);
     writeFileSync(at(file), text);
   }
-  run("node", [COPY_FILES, project, "--check-gaps"]);
+  run("node", [COPY_FILES, project, "--check-gaps", ...options]);
+}
+
+/** Runs one of a part's two commands without waiting for it, so that the parts can be checked side by side. */
+async function runPartCheck({ folder }, command) {
+  try {
+    const { stdout, stderr } = await promisify(execFile)(at(`${folder}/${command}`), { env: GIT_ENV });
+    return { passed: true, output: `${stdout}${stderr}` };
+  } catch (error) {
+    if (typeof error.code !== "number") throw error; // it never ran
+    return { passed: false, output: `${error.stdout}${error.stderr}` };
+  }
+}
+
+async function checkPart(part, mistakes) {
+  const { passed, output } = await runPartCheck(part, "check-all.sh");
+  assert.ok(passed, `${part.folder}/check-all.sh failed:\n${output}`);
+
+  for (const { what, file, text, caughtBy, onlyInCheckAll } of mistakes) {
+    const target = at(`${part.folder}/${file}`);
+    const original = existsSync(target) ? readFileSync(target, "utf8") : null;
+    writeFileSync(target, text);
+    // check-all.sh stops at the first command that fails, so its later ones are only reached when the fast checks pass.
+    const { passed, output } = await runPartCheck(part, onlyInCheckAll ? "check-all.sh" : "check-fast.sh");
+    assert.ok(!passed, `${part.folder}: the mistake in ${what} wasn't caught`);
+    assert.match(stripVTControlCharacters(output), caughtBy, `${part.folder}: the mistake in ${what}`);
+    if (original === null) rmSync(target);
+    else writeFileSync(target, original);
+  }
 }
 
 // Made here, so that no key is ever in this repo.
@@ -89,7 +149,7 @@ function checkHooks() {
   // A NUL byte makes git take the file for binary.
   assertCommitBlocked("apps/shop/config.txt", `\0\ntoken = "${fakeKey}"\n`, /found a secret/);
 
-  assertCommitBlocked("apps/shop/a.txt", "MISTAKE\n", /a\.txt:1:MISTAKE[^]*Commit blocked[^]*apps\/shop\/check-fast\.sh/);
+  assertCommitBlocked("apps/shop/src/mistake.ts", 'export const a: number = "1";\n', /TS2322[^]*Commit blocked[^]*apps\/shop\/check-fast\.sh/);
   assertCommitBlocked("guidelines/EXTRA.md", "See `guidelines/GONE.md`.\n", /GONE\.md[^]*Commit blocked[^]*scripts\/check-process\.sh/);
 
   run("git", ["switch", "--quiet", "-c", "cart"]);
@@ -101,6 +161,15 @@ function checkHooks() {
   assert.match(run("git", ["push", "origin", "feat/cart"], { shouldFail: true }), /change no task file/);
   run("git", ["commit", "--quiet", "--allow-empty", "-m", "Tasks: none — only a sample"]);
   run("git", ["push", "--quiet", "origin", "feat/cart"]);
+}
+
+async function checkParts() {
+  // A copy next to the web part uses the same packages, so both lists of mistakes run at once.
+  const webPart = PARTS.find(({ kind }) => kind === "react-vite");
+  const webPartCopy = { ...webPart, folder: `${webPart.folder}-copy` };
+  cpSync(at(webPart.folder), at(webPartCopy.folder), { recursive: true });
+  await Promise.all([...PARTS.map((part) => checkPart(part, MISTAKES_IN_ANY_PART)), checkPart(webPartCopy, MISTAKES_IN_A_REACT_PART)]);
+  rmSync(at(webPartCopy.folder), { recursive: true });
 }
 
 /** What CI's secret-scan job runs. Each secret is on a branch of its own, so the scan can't find it through another one. */
@@ -174,7 +243,7 @@ function checkHistoryScan() {
 
   // Git can't read an old commit's file, and Gitleaks alone reports success.
   const damagedRepo = path.join(root, "damaged");
-  cpSync(project, damagedRepo, { recursive: true });
+  cpSync(project, damagedRepo, { recursive: true, filter: (file) => path.basename(file) !== "node_modules" });
   const lostFile = run("git", ["rev-parse", "HEAD:apps/shop/cart.txt"]).trim();
   rmSync(path.join(damagedRepo, ".git/objects", lostFile.slice(0, 2), lostFile.slice(2)));
   assert.match(run(path.join(damagedRepo, "scripts/scan-for-secrets.sh"), ["--history"], { shouldFail: true }), /Git can't read the whole history/);
@@ -184,15 +253,20 @@ try {
   run("git", ["init", "--quiet", "-b", "main"]);
   run("node", [COPY_FILES, project]);
   fillGaps();
-  mkdirSync(at(PART.folder), { recursive: true });
-  writeFileSync(at(`${PART.folder}/check-fast.sh`), PART_CHECK, { mode: 0o755 });
-  writeFileSync(at(`${PART.folder}/check-all.sh`), '#!/usr/bin/env bash\n"$(dirname "$0")/check-fast.sh"\n', { mode: 0o755 });
+  run("node", [COPY_FILES, project, ...TYPESCRIPT_OPTIONS]);
+  fillGaps(TYPESCRIPT_OPTIONS);
   writeFileSync(at(".nvmrc"), "26\n");
-  writeFileSync(at("scripts/process-settings.json"), JSON.stringify({ bugTaskNumber: 0, parts: [PART] }, null, 2));
+  writeFileSync(at(".gitignore"), "node_modules/\ndist/\n");
+  writeFileSync(at("scripts/process-settings.json"), JSON.stringify({ bugTaskNumber: 0, parts: PARTS.map(({ name, folder }) => ({ name, folder })) }, null, 2));
   console.log(run("scripts/check-process.sh", []).trim());
   assert.match(run("node", ["scripts/decisions/decision-index.mjs", "--area", "process"]), /^13 decision records for process\n {2}0001 /);
 
-  assert.doesNotMatch(run("node", [COPY_FILES, project]), /^(Copied|Replaced)/m);
+  for (const options of [[], TYPESCRIPT_OPTIONS]) assert.doesNotMatch(run("node", [COPY_FILES, project, ...options]), /^(Copied|Replaced)/m);
+
+  assert.match(run("apps/shop/check-fast.sh", [], { shouldFail: true }), /Run `npm ci`/);
+  run("npm", ["install", "--no-audit", "--no-fund"]); // creates package-lock.json
+  run("npm", ["ci", "--no-audit", "--no-fund"]);
+  await checkParts();
   checkHooks();
   checkHistoryScan();
   run("node", ["--test", "scripts/**/*.test.mjs"]);

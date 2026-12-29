@@ -1,0 +1,8 @@
+{
+  // Only tells editors and ESLint which configuration covers which file.
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}

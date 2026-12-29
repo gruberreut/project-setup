@@ -1,0 +1,2 @@
+# No options on purpose: the project uses Prettier's defaults. This file tells editors
+# that it uses Prettier, and stops Prettier from using a config in a folder above.
