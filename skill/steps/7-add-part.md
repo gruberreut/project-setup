@@ -7,6 +7,7 @@ Read `<skill>/steps/7-set-up-project.md` too. The rules at its top apply here, a
 - **Everything goes on one branch and into one PR.** Nothing is pushed to `main`, and no commit or push of the part's branch skips the hooks.
 - **An existing part changes only to fill a gap that the approved plan lists.** If the new part needs anything else from it, such as a new endpoint, that's a task.
 - **The project's own rules, names and tools win** over the skill's defaults.
+- **Name the plan's repo in every `gh` command,** with `--repo <repo>`, or instead of `{owner}/{repo}` in a path. In a clone with several remotes, `gh` can pick another one.
 
 ## 1. Start the branch and fill the gaps
 
@@ -28,17 +29,18 @@ git switch -c feat/add-<part>
 2. Follow "Copy the process files", with `--replace` only for the scripts that the plan marks as replaced. It works only in `scripts/`. The command copies everything that's missing, so afterwards delete what it lists under "Copied" that the plan doesn't include, such as decision records the user declined. Delete nothing that was there before.
 3. **Extend the existing guides,** which the command skipped. Read each one in full, compare it with the skill's version, and add only what the plan's gaps need. Where the two disagree, keep the project's rule, or ask if the process can't work with it. A `CLAUDE.md` that's a real file keeps everything and gets only what's missing. One that's a link to `AGENTS.md` stays a link.
 4. Follow "Write the project's own files" for what's missing, with only the existing parts in the settings file and the project's own bug number. Fill the copied files' gaps as in "Fill the gaps".
-5. **Extend the workflow:** the missing jobs come from `<skill>/project-files/dot-github/workflows/pr-checks.yml`. Each existing part without a job gets one, as in "A part's CI job". Every job goes in the `needs` of `all-checks-passed`. If the workflow doesn't run on pushes to `main`, add that trigger.
-6. **Give an existing part what it lacks:** `check-fast.sh` and `check-all.sh` call the tools that the part already has. Don't add tools or change its code. Its guide and architecture page describe the part as it is. Install its packages and run its `check-all.sh`: if it fails, show the user and ask.
+5. **Extend what else exists,** which the command skipped too: a hook in `.githooks/` gets the checks it lacks from the skill's version, and is made executable (`chmod +x`). `.nvmrc` gets the version in the plan.
+6. **Extend the workflow:** the missing jobs come from `<skill>/project-files/dot-github/workflows/pr-checks.yml`. Each existing part without a job gets one, as in "A part's CI job". Every job goes in the `needs` of `all-checks-passed`. The workflow must start on every PR and none of these jobs may be skipped there, or the required check never passes: change filters and conditions as the plan says. If the workflow doesn't run on pushes to `main`, add that trigger.
+7. **Give an existing part what it lacks:** `check-fast.sh` and `check-all.sh` call the tools that the part already has. Don't add tools or change its code. Its guide and architecture page describe the part as it is. Install its packages and run its `check-all.sh`: if it fails, show the user and ask.
 
 Then run `scripts/setup.sh`, `scripts/check-process.sh` and `node --test "scripts/**/*.test.mjs"`. If `setup.sh` refuses because of other hooks, don't turn them off: tell the user and ask. Commit the filled gaps separately from the part, ending the message with `Tasks: none — <reason>`.
 
 ## 2. Create the part
 
-Done when: the part's `check-all.sh` passes, and `scripts/check-process.sh` reports only that the part has no CI job.
+Done when: the part's `check-all.sh` passes, and `scripts/check-process.sh` reports nothing, except that the part has no CI job until step 3 adds it.
 
 1. Add the part to `scripts/process-settings.json`, and follow "Create a part" for its folder. Add what its tools generate and install to the root `.gitignore`, or the other parts' tools may check those files too.
-2. Follow "Set up each part's tools" for this part only. If the project already has parts on the same stack, use their shared configuration and versions instead of adding a second set. The preset skips a root file that exists: add only what the new part needs, such as its folder in `workspaces`.
+2. Follow "Set up each part's tools" for this part only. If the project already has parts on the same stack, use their shared configuration and versions instead of adding a second set. If the part needs a newer Node than `.nvmrc` names, as the TypeScript preset can (`engines` in its root `package.json`), the plan says whether to raise it. Then run the other parts' `check-all.sh` with that version. The preset skips a root file that exists: add only what the new part needs, such as its folder in `workspaces`.
 3. If a file changed that other parts use, such as the root `package.json` or lock file, install the packages and run those parts' `check-all.sh` too.
 4. Add the part to the root guide's table and commands, to `README.md`, and to "Running app" in `guidelines/FINISHING_A_BRANCH.md`, if the project has them.
 5. Describe how the part connects to the others in its own `ARCHITECTURE.md`. What several parts now share goes in `documentation/ARCHITECTURE.md`. If a shared document is no longer true, such as a design doc that says there's only one part, correct that sentence. Leave the other parts' pages alone: if one is no longer true, add the correction to a task.
@@ -63,6 +65,7 @@ Follow the section with the same title, from "Make a temporary copy" on. The par
 
 - **The new part:** a mistake for each tool in its two commands, and one that the commit hook blocks.
 - **The new part's CI job:** without its name in `needs`, `scripts/check-process.sh` fails.
+- **In the copy, install and run only** the new part's commands and those of existing parts that step 1 added, not every part's. If one needs a service or a file that git ignores, such as a database or `.env`, ask the user how to provide it, and never copy real credentials.
 - **What step 1 added or replaced:** each process check, hook and existing part's command. The ones that didn't change don't need it.
 
 ## 5. Open the PR
@@ -80,13 +83,16 @@ Done when: GitHub lists active rules for `main` that require a PR and exactly th
 Look at both kinds of rules:
 
 ```bash
-gh api 'repos/{owner}/{repo}/rules/branches/main' --jq '.[] | {type, ruleset_id, ruleset_source_type, parameters}'
-gh api 'repos/{owner}/{repo}/branches/main/protection'   # "Branch not protected" when there's none
+gh api 'repos/<repo>/rules/branches/main' --jq '.[] | {type, ruleset_id, ruleset_source_type, parameters}'
+gh api 'repos/<repo>/rulesets/<ruleset_id>' --jq '{enforcement, bypass_actors, current_user_can_bypass}'
+gh api 'repos/<repo>/branches/main/protection'   # "Branch not protected" when there's none
 ```
+
+They're right only if nothing else can block a merge either, such as a required approval, which nobody can give on their own PR. Who can bypass the rules is the user's choice: if somebody can (`enforce_admins` for the older kind), tell the user and ask.
 
 If they're right, this step is done. Otherwise, **never change them before the PR is open,** and first ask the user, in one message:
 
-- what will be created or changed, with the old and the new list of required checks
+- what will be created or changed, with the old and the new list of required checks, and any required approval that would block the user's own PRs
 - that every other open PR can't be merged until this one is merged and that PR is updated from `main`. Name them: `gh pr list --state open`
 
 The plan's approval isn't enough for this. If the user says no, change nothing, leave this step unticked, and stop: without the rules, the new checks can't block a merge.
@@ -98,12 +104,12 @@ After a clear yes, write the old rules in the plan's "GitHub" section, so they c
 - **The older kind, "branch protection":** change only its required checks:
 
   ```bash
-  gh api --method PATCH 'repos/{owner}/{repo}/branches/main/protection/required_status_checks' --input - <<'JSON'
+  gh api --method PATCH 'repos/<repo>/branches/main/protection/required_status_checks' --input - <<'JSON'
   { "checks": [{ "context": "all-checks-passed", "app_id": 15368 }] }
   JSON
   ```
 
-  If it has no required checks to change, create the ruleset instead: both kinds apply together.
+  If it has no required checks to change, or doesn't require a PR, create the ruleset too: both kinds apply together.
 - **A ruleset whose `ruleset_source_type` isn't `Repository`:** it belongs to the organization, so ask the user to change it.
 
 Look at the rules again afterwards.

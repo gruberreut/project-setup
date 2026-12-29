@@ -119,15 +119,15 @@ This lists the skill's files that are missing or different. A file that only dif
 
 | Needed | It's a gap when |
 |---|---|
-| The settings file, with the scripts that read it | `scripts/process-settings.json` or one of the skill's files in `scripts/` is missing. Scripts from before the settings file are replaced: list each one. If `.nvmrc` is missing or names a Node older than 22.18, say that the scripts need a newer one |
+| The settings file, with the scripts that read it | `scripts/process-settings.json` or one of the skill's files in `scripts/` is missing. Scripts from before the settings file are replaced: list each one. If `.nvmrc` is missing or names a Node that the scripts refuse, that's a gap too: they need 24.2 or later, or 22.18 or later on the 22 line |
 | The git hooks | `git ls-files -s .githooks` doesn't list `pre-commit` and `pre-push`, both with mode `100755`. Hooks that only aren't turned on in this clone aren't a gap |
 | The secret scan | `pre-commit` doesn't run `scripts/scan-for-secrets.sh --staged`, or the workflow has no job `secret-scan` that runs it with `--history` |
-| The final CI job | The workflow has no job `all-checks-passed` that waits for all the others |
+| The final CI job | The workflow has no job `all-checks-passed` that waits for all the others, has a `paths` or `branches` filter that leaves out some PRs to `main`, or has a job that's skipped on PRs, such as a deployment. The required check would then never pass |
 | Rules on `main` | They don't require a PR, or require anything but exactly `all-checks-passed`: see below |
 | Each existing part's two commands | `git ls-files -s <folder>/check-fast.sh <folder>/check-all.sh` doesn't list both with mode `100755` |
 | Each existing part's CI job | The workflow has no job with the part's name that runs its `check-all.sh` |
 
-The existing parts are the ones in the settings file. Without it, take them from the agent guide and the folders that have a project file such as `package.json`, and ask the user whether the list is right.
+The existing parts are the ones in the settings file. Without it, take them from the agent guide and the folders that have a project file such as `package.json`, and ask the user whether the list is right. If a part is in the repo's root instead of a folder of its own, the project doesn't fit: the settings file can't describe it, and moving it is separate work.
 
 ```bash
 gh api "repos/<repo>/rules/branches/main" --jq '.[] | {type, ruleset_id, checks: .parameters.required_status_checks}'
