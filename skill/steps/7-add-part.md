@@ -37,12 +37,13 @@ Then run `scripts/setup.sh`, `scripts/check-process.sh` and `node --test "script
 
 Done when: the part's `check-all.sh` passes, and `scripts/check-process.sh` reports only that the part has no CI job.
 
-1. Add the part to `scripts/process-settings.json`, and follow "Create a part" for its folder.
+1. Add the part to `scripts/process-settings.json`, and follow "Create a part" for its folder. Add what its tools generate and install to the root `.gitignore`, or the other parts' tools may check those files too.
 2. Follow "Set up each part's tools" for this part only. If the project already has parts on the same stack, use their shared configuration and versions instead of adding a second set. The preset skips a root file that exists: add only what the new part needs, such as its folder in `workspaces`.
 3. If a file changed that other parts use, such as the root `package.json` or lock file, install the packages and run those parts' `check-all.sh` too.
 4. Add the part to the root guide's table and commands, to `README.md`, and to "Running app" in `guidelines/FINISHING_A_BRANCH.md`, if the project has them.
-5. Describe how the part connects to the others in its own `ARCHITECTURE.md`. What several parts now share goes in `documentation/ARCHITECTURE.md`. Leave the other parts' pages alone.
-6. **What can wait becomes tasks,** as the plan lists them. Follow the project's `tasks/README.md`, and the first list under "Write the task files".
+5. Describe how the part connects to the others in its own `ARCHITECTURE.md`. What several parts now share goes in `documentation/ARCHITECTURE.md`. If a shared document is no longer true, such as a design doc that says there's only one part, correct that sentence. Leave the other parts' pages alone: if one is no longer true, add the correction to a task.
+6. Leave the baseline row in `context-size.md` as it is. It holds the size at the project's setup.
+7. **The part's first feature and what can wait become tasks,** as the plan lists them. Follow the project's `tasks/README.md`, and the first list under "Write the task files".
 
 Don't commit yet: the commit hook blocks a part without a CI job.
 
@@ -70,7 +71,7 @@ Done when: the PR is open, and all its checks pass.
 
 Follow the project's `guidelines/FINISHING_A_BRANCH.md`, or its own way of opening a PR. Push without `--no-verify`. The PR says which gaps it fills, and which files of existing parts changed for that. If the review leads to a change that the plan doesn't cover, ask first.
 
-Wait with `gh pr checks <number> --watch`. Then `gh pr checks <number>` must list the new part's job and `all-checks-passed`. Never weaken a check to make it pass.
+Wait for CI as in "Push the setup to GitHub", with the part's branch and its latest commit. It must say `success`, and `gh run view <databaseId> --json jobs --jq '.jobs[].name'` must list the new part's job and `all-checks-passed`. Never weaken a check to make it pass.
 
 ## 6. Check the rules for `main`
 
