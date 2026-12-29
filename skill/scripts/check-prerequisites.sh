@@ -5,6 +5,7 @@
 # Exit 1 means that something is missing, or that GitHub couldn't be reached.
 # Not a Node script, since it must be able to say that Node is missing.
 set -uo pipefail
+unset CDPATH # with it, cd could go to another folder, and prints where it went
 scripts_folder=$(cd "$(dirname "$0")" && pwd -P) || exit 1
 TIME_LIMIT_IN_SECONDS=20
 
@@ -41,10 +42,13 @@ if ! git_version=$(git --version 2>/dev/null); then
 else
   git_is_new_enough "$git_version" ||
     report "Git is too old ($git_version). The commit hook's check for secrets needs 2.41 or later." "$(how_to_install git https://git-scm.com/downloads)"
-  [ -n "$(git config --get user.name)" ] ||
-    report "Git doesn't know your name, which every commit needs." 'git config --global user.name "Your Name"'
-  [ -n "$(git config --get user.email)" ] ||
-    report "Git doesn't know your email address, which every commit needs." 'git config --global user.email "you@example.com"'
+  # Both can also come from the environment. useConfigOnly stops git from guessing.
+  if ! git -c user.useConfigOnly=true var GIT_AUTHOR_IDENT >/dev/null 2>&1 || ! git -c user.useConfigOnly=true var GIT_COMMITTER_IDENT >/dev/null 2>&1; then
+    [ -n "$(git config --get user.name)" ] ||
+      report "Git doesn't know your name, which every commit needs." 'git config --global user.name "Your Name"'
+    [ -n "$(git config --get user.email)" ] ||
+      report "Git doesn't know your email address, which every commit needs." 'git config --global user.email "you@example.com"'
+  fi
 fi
 
 node_page=https://nodejs.org/en/download

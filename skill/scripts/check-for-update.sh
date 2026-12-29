@@ -10,6 +10,7 @@ cannot_check() {
   exit 0
 }
 
+unset CDPATH # with it, cd could go to another folder, and prints where it went
 # pwd -P follows the link in ~/.claude/skills to the clone.
 scripts_folder=$(cd "$(dirname "$0")" && pwd -P) || cannot_check "its folder can't be read"
 command -v git >/dev/null || cannot_check "Git isn't installed"
@@ -37,6 +38,11 @@ git -C "$clone" merge-base --is-ancestor refs/remotes/origin/main HEAD 2>/dev/nu
 case $? in
   0) ;;
   1)
+    # The update command only works when the installed version has nothing of its own.
+    git -C "$clone" merge-base --is-ancestor HEAD refs/remotes/origin/main || {
+      echo "A newer version of the project-setup skill is available, but git can't fast-forward the installed one to it. The setup can go on with the installed one."
+      exit 0
+    }
     echo "A newer version of the project-setup skill is available. This command updates it:"
     printf '  git -C %q merge --ff-only origin/main\n' "$clone"
     ;;

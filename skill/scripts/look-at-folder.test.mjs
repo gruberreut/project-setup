@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -78,6 +78,8 @@ test("counts only the checklist of steps in a plan", () => {
   assert.equal(answer("## Steps\n\n### Local\n1. [x] Copy\r\n- [X] Push\n\n## To clean up\n- [ ] A temporary clone\n"), "no");
   assert.equal(answer("## Files\n- [ ] README.md\n\n## 5. Steps\n- [x] Copy\n  - [ ] A smaller step\n"), "yes");
   assert.equal(answer("## Steps\n```\n- [ ] An example\n```\n- [x] Copy\n"), "no");
+  assert.equal(answer("## Steps\n- [x] Copy\n````\n```\n````\n- [ ] Push\n"), "yes");
+  assert.equal(answer("## Steps\n- [x] Copy\n~~~\n```\n~~~\n- [ ] Push\n"), "yes");
   assert.equal(answer("## Files\n- [ ] README.md\n"), "unknown");
   assert.equal(answer(""), "unknown");
 });
@@ -93,7 +95,10 @@ test("tells application code from documents and settings", () => {
   assert.equal(answer("backup.sh", "notes.txt"), "unknown");
   assert.equal(answer("data.json"), "unknown");
   assert.equal(answer("Makefile"), "unknown");
+  assert.equal(answer("README.md", "authors.py"), "unknown");
+  assert.equal(answer("package.json", "src/authors.ts"), "yes");
   assert.equal(answer("other-repo/"), "unknown");
+  assert.equal(answer("README.md", ".claude/worktrees/other-branch/"), "no");
 });
 
 test("names a few example files", () => {
@@ -123,6 +128,22 @@ test("doesn't count a deleted file, and asks about a repo inside the folder", (t
   const { applicationCode } = look();
   assert.equal(applicationCode.answer, "unknown");
   assert.match(applicationCode.basis, /nested\//);
+});
+
+test("asks about a folder it can't read", { skip: process.getuid() === 0 && "root can read everything" }, (t) => {
+  const { folder, look, git } = createFolder(t, ["README.md", "app/go.mod", "app/main.go"]);
+  const lookWithoutAccess = () => {
+    chmodSync(path.join(folder, "app"), 0o000);
+    const { applicationCode } = look();
+    chmodSync(path.join(folder, "app"), 0o755); // or the test's folder can't be deleted
+    return applicationCode;
+  };
+  const withoutGit = lookWithoutAccess();
+  git("init", "--quiet");
+  for (const { answer, basis } of [withoutGit, lookWithoutAccess()]) {
+    assert.equal(answer, "unknown");
+    assert.match(basis, /app\//);
+  }
 });
 
 test("sees the files of a folder that a repo around it ignores", (t) => {

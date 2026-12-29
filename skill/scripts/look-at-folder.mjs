@@ -5,7 +5,7 @@
 //   Prints JSON. Each fact has an answer, "yes", "no" or "unknown", and what it's
 //   based on. The last two facts about GitHub are there only when a repo is connected.
 import "../project-files/scripts/require-node-version.mjs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -46,11 +46,19 @@ function explainFailure(command, error) {
 export function findUnfinishedSetup(text) {
   if (text === null) return no(`There's no ${PLAN_FILE}`);
   let stepsLevel = 0;
-  let isInCodeBlock = false;
+  let openFence = null;
   const steps = [];
   for (const line of text.split(/\r?\n/)) {
-    if (/^\s*(?:```|~~~)/.test(line)) isInCodeBlock = !isInCodeBlock;
-    if (isInCodeBlock) continue;
+    const fence = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    if (openFence) {
+      // A code block can show shorter fences, or ones with a language, as part of its text.
+      if (fence?.[1].startsWith(openFence) && !fence[2].trim()) openFence = null;
+      continue;
+    }
+    if (fence) {
+      openFence = fence[1];
+      continue;
+    }
     const heading = line.match(/^(#{1,6})\s+(.*?)\s*$/);
     if (heading) {
       const level = heading[1].length;
@@ -75,15 +83,14 @@ function readPlan(folder) {
   }
 }
 
-/** @returns "project", "source", "other" for a file that isn't recognized, or null for one that isn't code */
+/** @returns "project", "source", "other" for a file that isn't recognized or a folder that git can't look into, or null for one that isn't code */
 function kindOf(file) {
   const name = path.posix.basename(file);
-  if (file.endsWith("/")) return "other"; // a folder that git doesn't look into, such as another repo
   if (file.split("/").some((part) => part.startsWith("."))) return null;
   if (PROJECT_FILE.test(name)) return "project";
-  if (NAMED_DOCUMENT.test(name) || DOCUMENT_FILE.test(name)) return null;
   if (TOOL_SETTINGS_FILE.test(name)) return "other";
-  return SOURCE_FILE.test(name) ? "source" : "other";
+  if (SOURCE_FILE.test(name)) return "source"; // before the documents, for names such as authors.py
+  return NAMED_DOCUMENT.test(name) || DOCUMENT_FILE.test(name) ? null : "other";
 }
 
 const nameExamples = (files) => files.slice(0, 3).join(", ") + (files.length > 3 ? ` and ${files.length - 3} more` : "");
@@ -102,7 +109,14 @@ export function findApplicationCode(files) {
 /** Every file in the folder, without dependencies and what .gitignore leaves out. */
 function listFiles(folder, isRepo) {
   const excludes = DEPENDENCY_FOLDERS.map((name) => `--exclude=${name}/`);
-  const list = (...gitOptions) => git(folder, ...gitOptions, "ls-files", "-z", "--cached", "--others", "--exclude-standard", ...excludes).split("\0").filter(Boolean);
+  const list = (...gitOptions) => {
+    const args = [...gitOptions, "ls-files", "-z", "--cached", "--others", "--exclude-standard", ...excludes];
+    const { status, stdout, stderr, error } = spawnSync("git", args, { cwd: folder, encoding: "utf8", maxBuffer: Infinity, env: { ...process.env, LC_ALL: "C" } });
+    if (status !== 0) throw error ?? Object.assign(new Error("git ls-files failed"), { stderr });
+    // Git only warns about a folder it can't read, and reports success.
+    const unreadable = [...stderr.matchAll(/^warning: could not open directory '(.*?)\/?':/gm)].map(([, name]) => `${name}/`);
+    return [...stdout.split("\0").filter(Boolean), ...unreadable];
+  };
   let files;
   if (isRepo) {
     files = list();

@@ -75,6 +75,21 @@ test("names the command that updates to a newer version, and doesn't run it", as
   assert.equal((await check()).stdout, "");
 });
 
+test("works from a relative path, whatever CDPATH is", (t) => {
+  const { clone } = installSkill(t);
+  const output = execFileSync("bash", ["scripts/check-for-update.sh"], { cwd: path.join(clone, "skill"), env: { ...CLEAN_ENV, CDPATH: "." }, encoding: "utf8" });
+  assert.equal(output, "");
+});
+
+test("doesn't suggest an update command that would fail", async (t) => {
+  const { check, release, clone, git } = installSkill(t);
+  git(clone, "commit", "--quiet", "--allow-empty", "-m", "Own work");
+  release();
+  const { status, stdout, stderr } = await check();
+  assert.deepEqual([status, stderr], [0, ""]);
+  assert.match(stdout, /^A newer version[^\n]*can't fast-forward[^\n]*\n$/);
+});
+
 test("goes on when GitHub can't be reached, or there's no main to compare with", async (t) => {
   const { check, clone, root, git } = installSkill(t);
   git(clone, "remote", "set-url", "origin", path.join(root, "gone"));

@@ -14,6 +14,16 @@ test("passes on the command's output and status", () => {
   assert.deepEqual([status, stdout, stderr], [7, "out\n", "err\n"]);
 });
 
+// Both have a second to set their trap.
+test("lets the command clean up before it's stopped", () => {
+  const { status, stdout } = run(1, `trap 'echo cleaned up; exit 1' TERM; while :; do sleep 0.1; done`);
+  assert.deepEqual([status, stdout], [124, "cleaned up\n"]);
+});
+
+test("stops a command that refuses to", () => {
+  assert.equal(run(1, `trap '' TERM; while :; do sleep 0.1; done`).status, 124);
+});
+
 test("stops a slow command and what it started, without a message of its own", async (t) => {
   const folder = mkdtempSync(path.join(tmpdir(), "time-limit-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));

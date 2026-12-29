@@ -8,7 +8,7 @@ import { test } from "node:test";
 const TIME_LIMIT = "TIME_LIMIT_IN_SECONDS=20";
 const GH_HELPER = "!/opt/homebrew/bin/gh auth git-credential";
 /** Keeps the developer's own tokens and git identity out of the test. */
-const { GH_TOKEN, GITHUB_TOKEN, GH_HOST, ...ownEnv } = process.env;
+const { GH_TOKEN, GITHUB_TOKEN, GH_HOST, GIT_AUTHOR_NAME, GIT_AUTHOR_EMAIL, GIT_COMMITTER_NAME, GIT_COMMITTER_EMAIL, EMAIL, ...ownEnv } = process.env;
 
 const addExecutable = (file, body) => writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
 /** @param scopes null when GitHub doesn't name them */
@@ -52,7 +52,7 @@ function check(t, { system = "Linux", brew = null, gitVersion = "2.41.0", node =
   for (const [name, values] of Object.entries(allSettings)) {
     for (const value of [values].flat()) if (value !== null) execFileSync("git", ["config", "--file", gitSettings, "--add", name, value]);
   }
-  const { status, stdout, stderr } = spawnSync("bash", [script], {
+  const { status, stdout, stderr } = spawnSync("bash", ["scripts/check-prerequisites.sh"], {
     cwd: root,
     env: { ...ownEnv, GIT_CONFIG_GLOBAL: gitSettings, GIT_CONFIG_SYSTEM: "/dev/null", ...env, PATH: tools },
     encoding: "utf8",
@@ -69,6 +69,10 @@ test("passes on macOS and Linux when everything is there", (t) => {
     const { status, stdout } = check(t, { system, settings: PUSHES_WITH_GH_LOGIN });
     assert.deepEqual([status, stdout], [0, "Everything the setup needs is installed and logged in.\n"]);
   }
+});
+
+test("works whatever CDPATH is", (t) => {
+  assert.equal(check(t, { env: { CDPATH: "." } }).status, 0);
 });
 
 test("lists everything missing at once, with the official pages when there's no Homebrew", (t) => {
@@ -105,6 +109,14 @@ test("needs git to have a name and an email address", (t) => {
   const { status, fixes } = check(t, { settings: { "user.name": null, "user.email": "" } });
   assert.equal(status, 1);
   assert.deepEqual(fixes, ['git config --global user.name "Your Name"', 'git config --global user.email "you@example.com"']);
+});
+
+test("accepts a name and an email address from the environment, for both author and committer", (t) => {
+  const settings = { "user.name": null, "user.email": null };
+  const author = { GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.com" };
+  const committer = { GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com" };
+  assert.equal(check(t, { settings, env: { ...author, ...committer } }).status, 0);
+  assert.equal(check(t, { settings, env: author }).fixes.length, 2);
 });
 
 test("refuses any other system, and checks nothing else", (t) => {
