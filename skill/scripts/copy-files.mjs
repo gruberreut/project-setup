@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Copies skill/project-files/ into a project, so the agent never retypes a file.
+// Copies skill/project-files/ into a project, or parts of the TypeScript preset, so the
+// agent never retypes a file.
 //
 // Usage:
 //   node copy-files.mjs <project> [--replace <path>]...
@@ -11,6 +12,10 @@
 //     that were never copied.
 //   node copy-files.mjs <project> --compare
 //     Lists the project's files that are missing or differ from the skill's.
+//   node copy-files.mjs <project> --typescript <kind>:<folder>... [--check-gaps]
+//     The same for the TypeScript preset instead of the process files: what all parts
+//     share goes in the project's root, and each part in its folder. For example:
+//     --typescript web:apps/shop --typescript library:packages/prices
 // The project must be a git repo, since git knows which files are the project's own.
 import "../project-files/scripts/require-node-version.mjs";
 import { execFileSync } from "node:child_process";
@@ -19,6 +24,10 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 const PROJECT_FILES = path.join(import.meta.dirname, "../project-files");
+const TYPESCRIPT_PRESET = path.join(import.meta.dirname, "../typescript");
+const PART_KINDS = ["web", "server", "library"];
+// The preset's files point to the root as ../../, so a part is always two folders deep.
+const PART_FOLDER = /^(?:apps|packages)\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/;
 const DECISIONS_FOLDER = "documentation/decisions";
 // Capitals only, so GitHub's ${{ expressions }} aren't gaps.
 const GAP = /\{\{[A-Z][A-Z_]*\}\}/g;
@@ -85,13 +94,37 @@ export function planCopies(sourceRoot, projectRoot) {
   });
 }
 
+/** @returns { kind, folder, name } from "web:apps/shop" */
+export function parsePresetPart(text) {
+  const [kind, folder = "", ...rest] = text.split(":");
+  const name = folder.match(PART_FOLDER)?.[1];
+  if (!PART_KINDS.includes(kind) || !name || rest.length) {
+    throw new Error(`--typescript ${text}: expected <kind>:<folder>, with ${PART_KINDS.join(", ")} as the kind and a folder such as apps/shop or packages/prices`);
+  }
+  return { kind, folder, name };
+}
+
+/**
+ * Where each of the TypeScript preset's files goes.
+ * @param parts [{ kind, folder, name }]
+ * @returns [{ source, target, exists, partName }], partName only for a part's own file
+ */
+export function planPresetCopies(presetRoot, projectRoot, parts) {
+  const planFolder = (sourceFolder, targetFolder, partName) =>
+    listFiles(presetRoot, sourceFolder).map((source) => {
+      const target = path.posix.join(targetFolder, projectPathOf(path.posix.relative(sourceFolder, source)));
+      return { source, target, partName, exists: isTaken(path.join(projectRoot, target)) };
+    });
+  return [...planFolder("root", ""), ...parts.flatMap(({ kind, folder, name }) => planFolder(kind, folder, name))];
+}
+
 /**
  * @param options.replace paths in the project's scripts/ folder to overwrite
  * @param options.today YYYY-MM-DD, the date on new decision records
+ * @param options.copies what to copy, if not the process files: see planPresetCopies
  * @returns { copied, replaced, skipped }, each a list of paths in the project
  */
-export function copyFiles(sourceRoot, projectRoot, { replace = [], today }) {
-  const copies = planCopies(sourceRoot, projectRoot);
+export function copyFiles(sourceRoot, projectRoot, { replace = [], today, copies = planCopies(sourceRoot, projectRoot) }) {
   for (const file of replace) {
     const copy = copies.find(({ target }) => target === file);
     if (!copy) throw new Error(`--replace ${file}: the skill has no such file`);
@@ -100,7 +133,7 @@ export function copyFiles(sourceRoot, projectRoot, { replace = [], today }) {
   }
 
   const result = { copied: [], replaced: [], skipped: [] };
-  for (const { source, target, exists, recordNumber } of copies) {
+  for (const { source, target, exists, recordNumber, partName } of copies) {
     if (exists && !replace.includes(target)) {
       result.skipped.push(target);
       continue;
@@ -114,6 +147,7 @@ export function copyFiles(sourceRoot, projectRoot, { replace = [], today }) {
       writeFileSync(to, readFileSync(from, "utf8").replaceAll("{{RECORD_NUMBER}}", recordNumber).replaceAll("{{SETUP_DATE}}", today));
     } else {
       copyFileSync(from, to); // keeps a script executable
+      if (partName) writeFileSync(to, readFileSync(to, "utf8").replaceAll("{{PART_NAME}}", partName));
     }
     (exists ? result.replaced : result.copied).push(target);
   }
@@ -121,8 +155,8 @@ export function copyFiles(sourceRoot, projectRoot, { replace = [], today }) {
 }
 
 /** @returns [{ file, line, gap }] in the project's copies of the skill's files */
-export function findGaps(sourceRoot, projectRoot) {
-  return planCopies(sourceRoot, projectRoot)
+export function findGaps(sourceRoot, projectRoot, copies = planCopies(sourceRoot, projectRoot)) {
+  return copies
     .filter(({ exists }) => exists)
     .flatMap(({ target }) =>
       readFileSync(path.join(projectRoot, target), "utf8")
@@ -135,8 +169,8 @@ export function findGaps(sourceRoot, projectRoot) {
  * @returns the skill's files that the project doesn't have. Decision records are left
  * out, since an existing project can decline them.
  */
-export const findUncopied = (sourceRoot, projectRoot) =>
-  planCopies(sourceRoot, projectRoot)
+export const findUncopied = (sourceRoot, projectRoot, copies = planCopies(sourceRoot, projectRoot)) =>
+  copies
     .filter(({ exists, isRecord }) => !exists && !isRecord)
     .map(({ target }) => target);
 
@@ -173,16 +207,20 @@ function getToday() {
 function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { replace: { type: "string", multiple: true }, "check-gaps": { type: "boolean" }, compare: { type: "boolean" } },
+    options: { replace: { type: "string", multiple: true }, "check-gaps": { type: "boolean" }, compare: { type: "boolean" }, typescript: { type: "string", multiple: true } },
   });
   const [projectRoot] = positionals;
   if (positionals.length !== 1 || !existsSync(projectRoot)) throw new Error("name one existing project folder");
   const printList = (title, lines) => lines.length && console.log(`${title}:\n${lines.map((line) => `  ${line}`).join("\n")}`);
 
+  if (values.typescript && (values.compare || values.replace)) throw new Error("--typescript can't be used with --compare or --replace");
+  const sourceRoot = values.typescript ? TYPESCRIPT_PRESET : PROJECT_FILES;
+  const copies = values.typescript && planPresetCopies(sourceRoot, projectRoot, values.typescript.map(parsePresetPart));
+
   if (values["check-gaps"]) {
-    const gaps = findGaps(PROJECT_FILES, projectRoot);
+    const gaps = findGaps(sourceRoot, projectRoot, copies);
     printList("Gaps left to fill", gaps.map(({ file, line, gap }) => `${file}:${line}  ${gap}`));
-    const uncopied = findUncopied(PROJECT_FILES, projectRoot);
+    const uncopied = findUncopied(sourceRoot, projectRoot, copies);
     printList("Not copied yet", uncopied);
     if (gaps.length || uncopied.length) process.exitCode = 1;
     else console.log("No gaps are left.");
@@ -196,8 +234,8 @@ function main() {
     if (!missing.length && !different.length) console.log("The project's files are the same as the skill's.");
     return;
   }
-  fetchRemoteBranches(projectRoot);
-  const { copied, replaced, skipped } = copyFiles(PROJECT_FILES, projectRoot, { replace: values.replace, today: getToday() });
+  if (!values.typescript) fetchRemoteBranches(projectRoot);
+  const { copied, replaced, skipped } = copyFiles(sourceRoot, projectRoot, { replace: values.replace, today: getToday(), copies });
   printList("Copied", copied);
   printList("Replaced", replaced);
   printList("Skipped, because the project already has them", skipped);

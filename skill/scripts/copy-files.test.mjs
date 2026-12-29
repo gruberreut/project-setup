@@ -4,7 +4,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { compareFiles, copyFiles, findGaps, findUncopied, projectPathOf } from "./copy-files.mjs";
+import { compareFiles, copyFiles, findGaps, findUncopied, parsePresetPart, planPresetCopies, projectPathOf } from "./copy-files.mjs";
 
 const recordText = (title) => `# {{RECORD_NUMBER}}. ${title}\n\nDate: {{SETUP_DATE}}\n`;
 const SKILL_FILES = {
@@ -146,4 +146,35 @@ test("compares the project's files with the skill's", (t) => {
   const { missing, different } = compareFiles(skill, project);
   assert.deepEqual(missing.map(({ target }) => target), [".claude/skills/finish-pr/SKILL.md"]);
   assert.deepEqual(different.map(({ target }) => target), ["scripts/check.sh"]);
+});
+
+test("reads a TypeScript part, and refuses an unknown kind or a folder the preset can't be used in", () => {
+  assert.deepEqual(parsePresetPart("web:apps/shop"), { kind: "web", folder: "apps/shop", name: "shop" });
+  assert.deepEqual(parsePresetPart("library:packages/unit-prices"), { kind: "library", folder: "packages/unit-prices", name: "unit-prices" });
+  for (const text of ["web", "mobile:apps/shop", "web:shop", "web:../shop", "web:apps/../shop", "web:apps/shop/", "web:apps/shop/admin", "web:apps/Shop", "web:apps/shop:x"]) {
+    assert.throws(() => parsePresetPart(text), /expected <kind>:<folder>/, text);
+  }
+});
+
+test("copies the TypeScript preset's shared files once, and each part into its folder with its name", (t) => {
+  const { project, read } = setUp(t, { "package.json": "{}\n" });
+  const preset = path.join(project, "../preset");
+  const presetFiles = { "root/package.json": "new\n", "root/dot-npmrc": "a=b\n", "web/package.json": "@{{PACKAGE_NAME}}/{{PART_NAME}}\n", "web/check-all.sh": "echo\n", "server/server.ts": "x\n" };
+  for (const [file, text] of Object.entries(presetFiles)) {
+    mkdirSync(path.dirname(path.join(preset, file)), { recursive: true });
+    writeFileSync(path.join(preset, file), text);
+  }
+  chmodSync(path.join(preset, "web/check-all.sh"), 0o755);
+  const plan = () => planPresetCopies(preset, project, [parsePresetPart("web:apps/shop"), parsePresetPart("web:apps/admin")]);
+
+  assert.deepEqual(findUncopied(preset, project, plan()), [".npmrc", "apps/shop/check-all.sh", "apps/shop/package.json", "apps/admin/check-all.sh", "apps/admin/package.json"]);
+  const { copied, skipped } = copyFiles(preset, project, { copies: plan() });
+  assert.deepEqual(copied, [".npmrc", "apps/shop/check-all.sh", "apps/shop/package.json", "apps/admin/check-all.sh", "apps/admin/package.json"]);
+  assert.deepEqual(skipped, ["package.json"]);
+  assert.equal(read("package.json"), "{}\n");
+  assert.equal(read("apps/admin/package.json"), "@{{PACKAGE_NAME}}/admin\n");
+  assert.ok(statSync(path.join(project, "apps/shop/check-all.sh")).mode & 0o100);
+
+  assert.deepEqual(findUncopied(preset, project, plan()), []);
+  assert.deepEqual(findGaps(preset, project, plan()).map(({ file, gap }) => `${file} ${gap}`), ["apps/shop/package.json {{PACKAGE_NAME}}", "apps/admin/package.json {{PACKAGE_NAME}}"]);
 });

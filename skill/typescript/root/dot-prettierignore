@@ -1,0 +1,10 @@
+# Written by tools
+dist/
+coverage/
+package-lock.json
+
+# The process files stay the same in every project, and its checks read the Markdown as text
+*.md
+/.claude/
+/.github/
+/scripts/
