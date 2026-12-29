@@ -141,8 +141,8 @@ Use `<skill>/typescript/server/check-fast.sh` and `check-all.sh` as the model. B
 
 ### Check
 
-- Run each part's `check-all.sh` and read its output: every tool ran and found files to check. Run it once from another folder too.
-- Start each part that runs, see that it works, and stop it.
+- Run each part's `check-all.sh`, and once from another folder too. The tests must report how many ran. Many linters print nothing when they pass, so step 4 is what shows that each tool finds the part's files.
+- Start each part that runs, call it as its users would (for a web part, open the page in a browser if you have one, or else request it with `curl`), and stop it. A visible name or title that the preset filled with the part's name becomes the project's.
 - Add the real commands and files to the part's `AGENTS.md` and `ARCHITECTURE.md`, and correct the README and the guides where they differ. If the root `AGENTS.md` or `CLAUDE.md` changed, update the baseline row.
 - Run `scripts/check-process.sh`.
 
@@ -160,7 +160,7 @@ Done when: each introduced mistake was caught, then removed.
 
 ### Commit the setup
 
-Look at `git status --short --untracked-files=all` first: the repo is public. If it lists a file of the user's that the plan doesn't mention, ask before committing it. Then stage everything and commit without `--no-verify`. End the message with this line, which the push hook looks for:
+Look at `git status --short --untracked-files=all` first: the repo is public. If it lists a file of the user's that the plan doesn't mention, ask before committing it. Then stage everything and commit without `--no-verify`. Put this line in the message, on a line of its own, since the push hook looks for it:
 
 ```
 Tasks: none — this sets up the project; its first tasks come in the next PR
