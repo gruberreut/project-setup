@@ -43,7 +43,7 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 - Some files have a neutral name here, because Claude Code's documentation doesn't say whether a `SKILL.md` or `AGENTS.md` nested in a skill is loaded as a real one. The script restores the names: `AGENTS.template.md` becomes `AGENTS.md`, the same for `CLAUDE.md` and `SKILL.md`, and a `dot-` folder gets its dot.
 - It gives each process decision record the next available number, after any in the project or on its remote branches. Files that git ignores don't count. A record whose title is already there is skipped, so repeating the step adds no duplicates.
 - A gap is written `{{PROJECT_NAME}}`: capitals and underscores, with no spaces, which can't be confused with GitHub's `${{ … }}`. After the gaps are filled, `copy-files.mjs --check-gaps` fails if any is left, or if a file other than a decision record was never copied.
-- `copy-files.mjs --typescript <kind>:<folder>` copies the TypeScript preset instead: what all parts share into the root, and a `web`, `server` or `library` part into its folder, with its name filled in. It can be repeated, and works with `--check-gaps`.
+- `copy-files.mjs --typescript <kind>:<folder>` copies the TypeScript preset instead: what all parts share into the root, and a `web`, `server` or `library` part into its folder, with its name filled in. It can be repeated, and works with `--check-gaps`. Two parts can't have the same name.
 - `copy-files.mjs --compare` lists the process files that are missing in a project or differ from the skill's. The harness review uses it.
 
 ## Steps
@@ -313,7 +313,7 @@ The principle is in decision record 0001: prefer stable, mature tools.
 | Need | Tool |
 |---|---|
 | Formatting | Prettier with its defaults |
-| Linting | ESLint with `typescript-eslint`'s type-aware recommended rules. Any warning fails. Web parts add the rules of React Hooks and React Refresh, and Stylelint, which is removed if they have no CSS |
+| Linting | ESLint with `typescript-eslint`'s type-aware recommended rules. Any warning fails. Web parts add the rules of React Hooks and React Refresh, and Stylelint, which passes when there's no CSS |
 | Type checks | TypeScript with one shared strict configuration, which also covers the tests |
 | Tests | Vitest. Web parts add Testing Library and jsdom |
 | Build | Vite for a web part. A server or library runs from source with `tsx`, as in the original project, so the plan lists its build as not needed yet |
@@ -325,7 +325,7 @@ The principle is in decision record 0001: prefer stable, mature tools.
 In `skill/typescript/`: `root/`, one complete folder for each kind of part (`web/`, `server/`, `library/`), and `ci-job.yml`, the job that the agent adds to the workflow for each part.
 
 - **Root:** `package.json` with workspaces, `.npmrc`, `tsconfig.base.json`, `eslint.config.base.js`, `.prettierrc.json` and `.prettierignore`.
-- **Each part:** `package.json`, `tsconfig.json`, `eslint.config.js`, a Vitest or Vite configuration, `check-fast.sh`, `check-all.sh`, and one small source file with a test, so that every check has something to check.
+- **Each part:** `package.json`, `tsconfig.json`, `eslint.config.js`, `check-fast.sh`, `check-all.sh`, and one small source file with a test, so that every check has something to check. A web part also has a Vite configuration, with a `tsconfig` of its own: it runs in Node, and its types would otherwise let browser code use Node's features. The others use Vitest's defaults.
 
 Prettier runs on each part's folder with one shared configuration. It's started from the root, because it reads `.prettierignore` only from the folder it runs in. The copied process files are ignored: they must stay identical in every project. So is all Markdown, since the process checks read it as text. The configuration files in the root are formatted by `npm run format`, but no check covers them.
 

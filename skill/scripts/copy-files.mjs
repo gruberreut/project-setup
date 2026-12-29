@@ -104,6 +104,14 @@ export function parsePresetPart(text) {
   return { kind, folder, name };
 }
 
+/** Reads every --typescript option. A shared folder would mix two parts, and npm refuses two packages with one name. */
+export function parsePresetParts(texts) {
+  const parts = texts.map(parsePresetPart);
+  const repeated = parts.find(({ name }, index) => parts.findIndex((part) => part.name === name) !== index);
+  if (repeated) throw new Error(`--typescript: two parts are named "${repeated.name}"`);
+  return parts;
+}
+
 /**
  * Where each of the TypeScript preset's files goes.
  * @param parts [{ kind, folder, name }]
@@ -215,7 +223,7 @@ function main() {
 
   if (values.typescript && (values.compare || values.replace)) throw new Error("--typescript can't be used with --compare or --replace");
   const sourceRoot = values.typescript ? TYPESCRIPT_PRESET : PROJECT_FILES;
-  const copies = values.typescript && planPresetCopies(sourceRoot, projectRoot, values.typescript.map(parsePresetPart));
+  const copies = values.typescript && planPresetCopies(sourceRoot, projectRoot, parsePresetParts(values.typescript));
 
   if (values["check-gaps"]) {
     const gaps = findGaps(sourceRoot, projectRoot, copies);

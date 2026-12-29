@@ -48,11 +48,11 @@ const TEST_IMPORT = 'import { expect, test } from "vitest";\n\n';
 const MISTAKES_IN_ANY_PART = [
   { what: "formatting", file: "src/mistake.ts", text: "export const a  = 1;\n", caughtBy: /\[warn\] \S*src\/mistake\.ts/ },
   { what: "a lint rule", file: "src/mistake.ts", text: "export const a = 1;\ndebugger;\n", caughtBy: /no-debugger/ },
-  { what: "a type-aware lint rule", file: "src/mistake.ts", text: "export function start() {\n  Promise.resolve();\n}\n", caughtBy: /no-floating-promises/ },
+  { what: "a type-aware lint rule", file: "src/mistake.mts", text: "export function start() {\n  Promise.resolve();\n}\n", caughtBy: /no-floating-promises/ },
   { what: "a lint warning", file: "src/mistake.ts", text: "// eslint-disable-next-line no-debugger\nexport const a = 1;\n", caughtBy: /Unused eslint-disable directive/ },
   { what: "a type", file: "src/mistake.ts", text: 'export const a: number = "1";\n', caughtBy: /src\/mistake\.ts.*TS2322/ },
   { what: "a type in a test", file: "src/mistake.test.ts", text: `${TEST_IMPORT}const a: number = "1";\ntest("a", () => expect(a).toBe("1"));\n`, caughtBy: /src\/mistake\.test\.ts.*TS2322/ },
-  { what: "a failing test", file: "src/mistake.test.ts", text: `${TEST_IMPORT}test("adds", () => expect(1 + 1).toBe(3));\n`, caughtBy: /FAIL +src\/mistake\.test\.ts/, onlyInCheckAll: true },
+  { what: "a failing test", file: "src/mistake.spec.ts", text: `${TEST_IMPORT}test("adds", () => expect(1 + 1).toBe(3));\n`, caughtBy: /FAIL +src\/mistake\.spec\.ts/, onlyInCheckAll: true },
 ];
 const MISTAKES_IN_A_WEB_PART = [
   {
@@ -62,6 +62,8 @@ const MISTAKES_IN_A_WEB_PART = [
     caughtBy: /react-hooks\/rules-of-hooks/,
   },
   { what: "a file that can't be refreshed", file: "src/Mistake.tsx", text: "export const limit = () => 1;\n\nexport function Mistake() {\n  return <p>{limit()}</p>;\n}\n", caughtBy: /react-refresh\/only-export-components/ },
+  { what: "browser code that uses Node", file: "src/mistake.ts", text: "export const platform = process.platform;\n", caughtBy: /src\/mistake\.ts.*TS2591/ },
+  { what: "the Vite configuration", file: "vite.config.ts", text: 'export const port: number = "1";\n', caughtBy: /vite\.config\.ts.*TS2322/ },
   { what: "CSS", file: "src/mistake.css", text: "a {\n  colr: red;\n}\n", caughtBy: /property-no-unknown/ },
   { what: "the build", file: "index.html", text: '<script type="module" src="/src/gone.tsx"></script>\n', caughtBy: /gone\.tsx/, onlyInCheckAll: true },
 ];

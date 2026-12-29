@@ -4,7 +4,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { compareFiles, copyFiles, findGaps, findUncopied, parsePresetPart, planPresetCopies, projectPathOf } from "./copy-files.mjs";
+import { compareFiles, copyFiles, findGaps, findUncopied, parsePresetPart, parsePresetParts, planPresetCopies, projectPathOf } from "./copy-files.mjs";
 
 const recordText = (title) => `# {{RECORD_NUMBER}}. ${title}\n\nDate: {{SETUP_DATE}}\n`;
 const SKILL_FILES = {
@@ -154,6 +154,12 @@ test("reads a TypeScript part, and refuses an unknown kind or a folder the prese
   for (const text of ["web", "mobile:apps/shop", "web:shop", "web:../shop", "web:apps/../shop", "web:apps/shop/", "web:apps/shop/admin", "web:apps/Shop", "web:apps/shop:x"]) {
     assert.throws(() => parsePresetPart(text), /expected <kind>:<folder>/, text);
   }
+});
+
+test("refuses two TypeScript parts with one name, in the same folder or not", () => {
+  assert.equal(parsePresetParts(["web:apps/shop", "library:packages/prices"]).length, 2);
+  assert.throws(() => parsePresetParts(["web:apps/shop", "server:apps/shop"]), /two parts are named "shop"/);
+  assert.throws(() => parsePresetParts(["web:apps/shop", "library:packages/shop"]), /two parts are named "shop"/);
 });
 
 test("copies the TypeScript preset's shared files once, and each part into its folder with its name", (t) => {

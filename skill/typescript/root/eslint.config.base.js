@@ -11,7 +11,7 @@ export const createBaseConfig = (partFolder) =>
     globalIgnores(["dist/", "coverage/"]),
     js.configs.recommended,
     {
-      files: ["**/*.{ts,tsx}"],
+      files: ["**/*.{ts,tsx,mts,cts}"],
       extends: [tseslint.configs.recommendedTypeChecked],
       languageOptions: {
         parserOptions: { projectService: true, tsconfigRootDir: partFolder },
