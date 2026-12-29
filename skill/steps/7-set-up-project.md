@@ -168,7 +168,7 @@ Tasks: none — this sets up the project; its first tasks come in the next PR
 
 ### Make a temporary copy
 
-Every mistake is made in a copy outside the project. Its `origin` is a local repo that stands in for GitHub, so nothing in it can reach GitHub. Run `mktemp -d`, and use the folder it prints as `<copy>`. Before going on, add to "To clean up": "The folder `<copy>`, with every mistake made in step 4".
+Every mistake is made in a copy outside the project. Its `origin` is a local repo that stands in for GitHub, so nothing in it can reach GitHub. Run `mktemp -d`, and use the folder it prints as `<copy>`. Before going on, add to "To clean up": "The folder `<copy>`, with every mistake made in step 4". Put nothing else in it.
 
 ```bash
 git clone --quiet --bare . <copy>/github.git
@@ -190,6 +190,8 @@ For a TypeScript part with a preset, for example: two spaces before a `=` (Prett
 ### The process checks
 
 Make one mistake for each: name a missing file in backticks in `AGENTS.md`, delete the "Status" line of a decision record, add `tasks/tech/mistake.md`, add `documentation/techDesign/mistake/hld.md` with only a heading, and remove a part's name from `needs` in the workflow. `scripts/check-process.sh` must report all five.
+
+The reminder in `.claude/hooks/` isn't part of this step, since it blocks nothing.
 
 ### The commit hook
 
@@ -336,7 +338,7 @@ Start with a clean working folder, on the branch whose checks are being shown: a
    gh pr create --base main --title "Don't merge: shows that failing checks block a merge" --body "Each part has a failing test on purpose. This PR will be closed."
    ```
 
-4. Wait with `gh pr checks <number> --watch`. Until the run appears, it says that there are no checks: run it again. It fails once a check fails. When none is pending anymore, list the results:
+4. Add the PR's number to the bullet. Then wait with `gh pr checks <number> --watch`. Until the run appears, it says that there are no checks: run it again. It fails once a check fails. When none is pending anymore, list the results:
 
    ```bash
    gh pr checks <number> --json name,bucket --jq '.[] | "\(.bucket) \(.name)"'

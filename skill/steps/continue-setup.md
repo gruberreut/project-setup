@@ -6,7 +6,7 @@ Work from `project-setup-plan.md`. Its answers are settled, so never repeat the 
 
 ## 1. Offer to continue
 
-In a short message, say which project this is, which steps are done, what's left, and what's listed under "To clean up". Ask whether to continue. If the user says no, change nothing and stop.
+If step 3 of the skill already said this and the user agreed, don't ask again. Otherwise, in a short message, say which project this is, which steps are done, what's left, and what's listed under "To clean up". Ask whether to continue. If the user says no, change nothing and stop.
 
 If they want something different from the plan, change the plan, show what changed, and ask for approval before anything else. Untick the steps that the change affects.
 
