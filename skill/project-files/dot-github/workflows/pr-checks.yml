@@ -1,0 +1,61 @@
+# Checks every PR to main, and main itself after each merge, which catches two PRs
+# that pass alone but fail together. GitHub requires only all-checks-passed.
+#
+# scripts/check-ci-jobs.mjs reads this file as text, so keep its layout: job names
+# indented by two spaces, and `needs` on one line.
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a PR cancels the run for the commit it replaces. A run on main has a
+# group of its own, so it's never cancelled.
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # One job per part, with the part's name. It installs what the part needs, then runs
+  # the part's check-all.sh.
+{{PART_JOBS}}
+
+  process-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: scripts/check-process.sh
+      - run: node --test "scripts/**/*.test.mjs"
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the whole history
+      - run: scripts/install-gitleaks-for-ci.sh
+      - run: scripts/scan-for-secrets.sh --history
+
+  # The only check that main requires. Every other job must be in `needs`. Without
+  # always(), GitHub would skip this job after a failure, and count it as passed.
+  all-checks-passed:
+    if: always()
+    needs: [{{PART_JOB_NAMES}}, process-checks, secret-scan]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = "success" ] || exit 1
+          done

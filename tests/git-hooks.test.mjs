@@ -178,7 +178,7 @@ function commitWith(t, { gitleaks = "exit 0", checkProcess = "exit 0", shopCheck
   // Wrappers, since the folder that has git or Node may also have a real Gitleaks.
   const tools = path.join(root, "tools");
   mkdirSync(tools);
-  for (const tool of ["bash", "cat", "git"]) {
+  for (const tool of ["bash", "dirname", "git"]) {
     addExecutable(path.join(tools, tool), `exec "${execFileSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8" }).trim()}" "$@"`);
   }
   addExecutable(path.join(tools, "node"), `exec "${process.execPath}" "$@"`);
