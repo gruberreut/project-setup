@@ -85,13 +85,17 @@ Before sending it, the skill runs `task-index.mjs`. In a new project, the first 
 | Needed | Checked by | Why |
 |---|---|---|
 | macOS, Linux, or Windows inside WSL | `uname` | The hooks and setup scripts are shell scripts |
-| git 2.28 or later, with a name and email set | `git --version`, `git config` | `git init -b main`, the hooks folder, and committing |
+| git 2.41 or later, with a name and email set | `git --version`, `git config` | The commit hook's secret scan reads every file as text with a setting that an older git ignores without saying so. Commits need the name and email |
 | Node 24.2 or later, or 22.18 or later on the 22 line | `node --version` | `import.meta.main`, which the copied scripts rely on |
 | Gitleaks 8.19 or later | `gitleaks version` | The secret check; earlier versions don't have `gitleaks git` |
-| GitHub CLI, logged in | `gh auth status` | Creating the repo, PRs and rules |
-| The `workflow` permission, only when git pushes over HTTPS with the CLI's login | `gh auth status` | GitHub otherwise rejects a push that changes CI files |
+| GitHub CLI, logged in | `gh api user` | Creating the repo, PRs and rules |
+| The `workflow` permission, only when git pushes over HTTPS with the CLI's login | The scopes in GitHub's answer to `gh api user` | GitHub otherwise rejects a push that changes CI files |
 
 Tools are installed only after the user agrees to the exact command. Logging in is always the user's step.
+
+- **No connection isn't a missing login.** `gh auth status` reports both as an invalid login, so the script asks GitHub directly and says which one it is. Either way, the setup can't go on yet.
+- **Git pushes with the CLI's login** when the CLI's git protocol is `https` and git's credential helper for `https://github.com` is the CLI's. Only then is the permission checked. GitHub doesn't list what a fine-grained token may do, so the script then says that it couldn't check, and the setup goes on.
+- **The fix is a Homebrew command** when Homebrew is installed. Otherwise it's the tool's official page, since the packages of many Linux systems are too old.
 
 A chosen stack may need more, or a newer Node. Step 5 checks that before the plan.
 
@@ -102,6 +106,13 @@ A chosen stack may need more, or a newer Node. Step 5 checks that before the pla
 1. **`project-setup-plan.md` exists with an unticked step:** offer to continue.
 2. **No application code:** set up a new project. Documents, task files, a README, a license or an empty git repo don't count as code. When it's unclear, the agent asks.
 3. **Code:** run the fit check.
+
+How the script decides:
+
+- **An unticked step** is one in the checklist under the plan's "Steps" heading. Without that checklist, the answer is `unknown`.
+- **Application code** is `yes` when there's both a project file, such as `package.json` or `go.mod`, and source files. Only one of them, or a file the script doesn't recognize, is `unknown`. Hidden files and folders count as settings. Dependencies and what git ignores are left out.
+- **The GitHub repo** is the one that `origin` points to, or the only remote. With several remotes and no `origin`, it's `unknown`. A remote that isn't on github.com is reported as not connected, with its address.
+- **An empty GitHub repo** has no default branch yet, so whether it's `main` is `unknown`. So is anything about a repo that can't be reached.
 
 ### The GitHub repo
 
@@ -263,7 +274,7 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 |---|---|
 | `scripts/check-process.sh` | Checks tasks, decision records, design docs, doc paths and CI jobs. The commit hook and CI both call it |
 | `scripts/scan-for-secrets.sh` | Runs Gitleaks on the staged changes (`--staged`) or on the history of the current commit (`--history`). The commit hook and CI both call it |
-| `scripts/setup.sh` | Run once in each new clone. Checks git, Node and Gitleaks, then runs `git config core.hooksPath .githooks`. It lists everything missing at once, including hooks that git would silently skip. If another hooks folder is set, or `.git/hooks` holds hooks that git runs, it stops and says so, since turning ours on would silently turn those off |
+| `scripts/setup.sh` | Run once in each new clone. Checks git (2.41 or later), Node and Gitleaks, then runs `git config core.hooksPath .githooks`. It lists everything missing at once, including hooks that git would silently skip. If another hooks folder is set, or `.git/hooks` holds hooks that git runs, it stops and says so, since turning ours on would silently turn those off |
 
 **The hooks,** in `.githooks/`:
 

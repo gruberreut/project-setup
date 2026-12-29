@@ -22,6 +22,18 @@ elif ! gitleaks git --help >/dev/null 2>&1; then
   report "Gitleaks is too old: it has no \`gitleaks git\` command. Update it to 8.19 or later."
 fi
 
+git_is_new_enough() {
+  [[ "$1" =~ ([0-9]+)\.([0-9]+) ]] || return 1
+  [ "${BASH_REMATCH[1]}" -gt 2 ] || { [ "${BASH_REMATCH[1]}" -eq 2 ] && [ "${BASH_REMATCH[2]}" -ge 41 ]; }
+}
+if command -v git >/dev/null; then
+  # An older Git ignores a setting that the secret scan relies on, so the scan could
+  # miss a secret without saying so.
+  git_version=$(git --version)
+  git_is_new_enough "$git_version" ||
+    report "Git is too old ($git_version). The commit hook needs 2.41 or later to look for secrets: https://git-scm.com/downloads"
+fi
+
 if ! command -v git >/dev/null; then
   report "Git isn't installed: https://git-scm.com/downloads"
 elif ! git rev-parse --git-dir >/dev/null 2>&1; then

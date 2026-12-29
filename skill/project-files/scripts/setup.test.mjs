@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -16,8 +16,9 @@ const addExecutable = (file, body) => writeFileSync(file, `#!/bin/sh\n${body}\n`
 /**
  * A new repo with the script in it, where only the named tools are installed.
  * @param tools the shell code of each fake tool; null leaves the tool out
+ * @param tools.gitVersion what git says its version is, instead of the real one
  */
-function createClone(t, { node = `exec "${process.execPath}" "$@"`, gitleaks = GITLEAKS } = {}) {
+function createClone(t, { node = `exec "${process.execPath}" "$@"`, gitleaks = GITLEAKS, gitVersion } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), "setup-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const repo = path.join(root, "repo");
@@ -27,6 +28,10 @@ function createClone(t, { node = `exec "${process.execPath}" "$@"`, gitleaks = G
   for (const file of ["setup.sh", "require-node-version.mjs"]) copyFileSync(path.join(import.meta.dirname, file), path.join(repo, "scripts", file));
   for (const tool of ["bash", "dirname", "find", "git"]) {
     addExecutable(path.join(tools, tool), `exec "${execFileSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8" }).trim()}" "$@"`);
+  }
+  if (gitVersion) {
+    renameSync(path.join(tools, "git"), path.join(tools, "real-git"));
+    addExecutable(path.join(tools, "git"), `[ "$1" = --version ] && echo "git version ${gitVersion}" && exit\nexec real-git "$@"`);
   }
   if (node !== null) addExecutable(path.join(tools, "node"), node);
   if (gitleaks !== null) addExecutable(path.join(tools, "gitleaks"), gitleaks);
@@ -69,6 +74,23 @@ test("refuses a Node or a Gitleaks that's too old", (t) => {
   assert.match(stderr, /Node 1 is too old/);
   assert.match(stderr, /Gitleaks is too old/);
   assert.equal(hooksPath(), "");
+});
+
+test("refuses a Git that's too old for the secret scan, along with everything else", (t) => {
+  for (const gitVersion of ["2.40.1", "1.99.0"]) {
+    const { setUp, hooksPath } = createClone(t, { gitVersion, gitleaks: null });
+    const { status, stderr } = setUp();
+    assert.equal(status, 1);
+    assert.match(stderr, new RegExp(`Git is too old \\(git version ${gitVersion}\\).*2\\.41`));
+    assert.match(stderr, /Gitleaks isn't installed/);
+    assert.equal(hooksPath(), "");
+  }
+});
+
+test("accepts the oldest Git it supports, and a newer major version", (t) => {
+  for (const gitVersion of ["2.41.0", "2.50.1 (Apple Git-155)", "3.0.0"]) {
+    assert.deepEqual([createClone(t, { gitVersion }).setUp().status, gitVersion], [0, gitVersion]);
+  }
 });
 
 test("stops when git uses another hooks folder", (t) => {
