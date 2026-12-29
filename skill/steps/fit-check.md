@@ -4,15 +4,15 @@ Done when: the user knows the result, and has answered about each gap. A project
 
 Decide whether a part can be added to this project now. Only read: don't edit, install, fetch or switch branches, don't run `scripts/setup.sh`, and don't fix what you find.
 
-Go through "The repo and temporary problems" first. Then answer all the questions below it before you send the result, so that the user gets everything at once. If one of the basics is missing, skip the checks that need it.
+Go through "The repo and temporary problems" first. Then answer all the questions below it before you send the result, so that the user gets everything at once. Skip a check whose subject is missing: the task check without task files, the CI results without a workflow, and every command with `<repo>` without a GitHub repo.
 
 **`unknown` is never a yes.** When a command fails, prints nothing useful, or you can't judge what it shows, say what you found and ask. `<repo>` is the `<owner>/<name>` that `look-at-folder.mjs` printed.
 
 ## The repo and temporary problems
 
-If `gitHub.isConnected` is `no`, ask whether the project has a GitHub repo. If it has one, ask the user to start the skill in a clone of it, and stop. If it has none, the project doesn't fit, since nothing runs checks on its PRs.
+If `gitHub.isConnected` is `no`, ask whether the project has a GitHub repo. If it has one, ask the user to start the skill in a clone of it, and stop. If it has none, the project doesn't fit, since nothing runs checks on its PRs. That's a result, not a temporary problem: skip the rest of this section, and go on with the questions to complete it.
 
-Then look for temporary problems:
+Otherwise, look for temporary problems:
 
 ```bash
 GIT_OPTIONAL_LOCKS=0 git status --porcelain                   # must print nothing
@@ -145,7 +145,7 @@ The second command shows the older kind of rule, and answers "Branch not protect
 
 Send one message with one of these results, in plain words:
 
-- **Doesn't fit:** everything that rules it out, what you saw, and what to do about each. Say that nothing was changed. Then stop, and don't offer to work around it.
+- **Doesn't fit:** everything that rules it out, what you saw, and what to do about each. If the basics are missing, say plainly that the skill can't bring the process into an application that already exists: it sets up new projects, or adds a part where the process is in place. Say that nothing was changed. Then stop, and don't offer to work around it.
 - **Fits, with gaps:** the required ones and the optional ones, each with what it's for and what filling it changes, including in existing parts and on GitHub.
 - **Fits:** say so in a line.
 
