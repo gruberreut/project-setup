@@ -374,6 +374,8 @@ Start with a clean working folder, on the branch whose checks are being shown: a
    git branch --list test/failing-checks              # prints nothing
    ```
 
+   With `--repo`, `gh` leaves the local branch behind. If the last command still prints it, delete it with `git branch -D test/failing-checks`: it held only mistakes.
+
 Then remove the bullet.
 
 ## 8. Open the first real PR

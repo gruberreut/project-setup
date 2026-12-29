@@ -15,7 +15,7 @@ If they want something different from the plan, change the plan, show what chang
 Do this first, since what's left there can make a check fail. Take one bullet at a time, and remove it once you've checked that the thing is gone. It may already be, or may never have been made.
 
 - **A temporary folder:** delete exactly the folder that the bullet names, once you've seen that it's outside the project and holds only what the setup puts there: `github.git` and `project`, or a clone of the project's repo in `repo`.
-- **A throwaway PR:** if you're on its branch, switch back to the branch it started from. It held only mistakes, so discard what's uncommitted there. Close the PR with `gh pr close <number> --delete-branch`. Without a PR, delete the branch here and on GitHub. Step 7 then opens a new one, even if the checks of the closed one had already failed as they should.
+- **A throwaway PR:** if you're on its branch, switch back to the branch it started from. It held only mistakes, so discard what's uncommitted there. Close the PR with `gh pr close <number> --delete-branch`, and check that the local branch is gone too. Without a PR, delete the branch here and on GitHub. Step 7 then opens a new one, even if the checks of the closed one had already failed as they should.
 - **Anything else:** undo exactly what the bullet says.
 
 If you find something temporary that isn't listed, or changes that you can't explain, show them to the user and ask. They may be the user's own.
