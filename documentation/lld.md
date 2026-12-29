@@ -324,10 +324,10 @@ The principle is in decision record 0001: prefer stable, mature tools.
 
 In `skill/typescript/`: `root/`, one complete folder for each kind of part (`web/`, `server/`, `library/`), and `ci-job.yml`, the job that the agent adds to the workflow for each part.
 
-- **Root:** `package.json` with workspaces, `.npmrc`, `tsconfig.base.json`, `eslint.config.base.js`, `.prettierrc.json` and `.prettierignore`.
+- **Root:** `package.json` with workspaces, `.npmrc`, `tsconfig.base.json`, `eslint.config.base.js`, `.prettierrc.yaml` and `.prettierignore`.
 - **Each part:** `package.json`, `tsconfig.json`, `eslint.config.js`, `check-fast.sh`, `check-all.sh`, and one small source file with a test, so that every check has something to check. A web part also has a Vite configuration, with a `tsconfig` of its own: it runs in Node, and its types would otherwise let browser code use Node's features. The others use Vitest's defaults.
 
-Prettier runs on each part's folder with one shared configuration. It's started from the root, because it reads `.prettierignore` only from the folder it runs in. The copied process files are ignored: they must stay identical in every project. So is all Markdown, since the process checks read it as text. The configuration files in the root are formatted by `npm run format`, but no check covers them.
+Prettier runs on each part's folder with one shared configuration. `.prettierrc.yaml` has no options on purpose: it tells editors that the project uses Prettier, and stops Prettier from using a config in a folder above. It's YAML because Prettier doesn't accept a comment in a `.json` config. It's started from the root, because it reads `.prettierignore` only from the folder it runs in. The copied process files are ignored: they must stay identical in every project. So is all Markdown, since the process checks read it as text. The configuration files in the root are formatted by `npm run format`, but no check covers them.
 
 **Tested versions:** Node 26 (the newest long-term version), TypeScript 6.0, ESLint 10, `typescript-eslint` 8, Prettier 3, Vitest 5, Vite 8, Stylelint 18, React 19. The preset's `package.json` files hold the exact versions that passed. Setup takes newer minor and patch versions of them, but never a new major version. TypeScript stays on 6.0, because `typescript-eslint` supports only versions below 6.1.
 
