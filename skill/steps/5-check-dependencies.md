@@ -21,10 +21,12 @@ bash -c '. "<skill>/project-files/scripts/scan-for-secrets.sh" --history' "<fold
 Give the folder as an absolute path, and keep `/.git/scan` after it: the script works in the folder above `.git`. No such file is needed.
 
 - **Exit 0:** nothing was found.
+- **Any other exit code** can be a finding or an error. It's a finding only if the output has a block that starts with `Finding:`.
 - **The clone doesn't have the whole history:** it can't be scanned yet. Offer to run `git fetch --unshallow` in it, then scan again.
 - **Another error without a finding:** show it. The history counts as not scanned, so don't go on.
-- **Findings:** show each one's file, line, rule and commit. Never show the secret itself, and don't open the commit to look at it. Ask about them one at a time: is it a false alarm, or was the secret revoked?
+- **Findings:** show each one's file, line, rule and commit. Never show the secret itself, and don't open the commit to look at it. The script also says to edit `.gitleaksignore`: leave that out, since the plan does it. Ask about them one at a time: is it a false alarm, or was the secret revoked?
   - **Either:** it's settled. Note it as `<file>:<rule>:<line>`, which is its fingerprint without the commit at the start. The plan adds it to `.gitleaksignore`.
-  - **Neither, or not sure:** stop. Explain that whoever can read the repo can use the secret, and that deleting it in a new commit doesn't help. The user revokes it where it was created, then types `/project-setup` again.
+  - **Not sure:** give the command that shows it, `git show <commit>:<file>`, for the user to run in their own terminal, since its output would show you the secret. The service that the rule names, such as GitHub, lists which of its keys are still active. Then ask again.
+  - **Neither, or still not sure:** stop. Explain that whoever can read the repo can use the secret, and that deleting it in a new commit doesn't help. The user revokes it where it was created, then types `/project-setup` again and answers that it was revoked.
 
-If you stop, delete the temporary clone.
+If you stop in this step, delete the temporary clone. Nothing is saved yet, so end the message with the confirmed summary from the interview: the user can paste it next time, and only needs to confirm it.

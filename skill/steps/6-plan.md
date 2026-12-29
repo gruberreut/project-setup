@@ -34,7 +34,7 @@ Nothing
   - each part: its name, folder and stack, what it stores or connects to, and how it's used
   - the GitHub repo as `<owner>/<name>`, whether it must be created, and whether its `main` already has commits
   - anything already decided
-- **Choices:** follow `<skill>/needs.md` for each new part. List the tool for each need with its reason, the needs that don't apply and why, and the needs that no tool meets. Then list the decision records to write: one per part on its stack, and one for each other choice with a real alternative.
+- **Choices:** follow `<skill>/needs.md` for each new part. List the tool for each need with its reason, the needs that don't apply and why, and the needs that no tool meets. Name the versions of the languages, and Node's, which every project needs: `26` if nothing calls for another. Then list the decision records to write: one per part on its stack, and one for each other choice with a real alternative.
 - **Files:**
   - what's copied, written and changed. `<skill>/project-files/` and `<skill>/typescript/` show what can be copied
   - each file that already exists: kept, extended, moved (and where to) or replaced. Only an older version of a process script in `scripts/` can be replaced. For a file that differs from the GitHub repo's, say which version is used, or how the two are combined
@@ -48,7 +48,7 @@ Nothing
 
 ## Get it approved
 
-Show the whole plan in a message, not a summary of it. Point out what the user most needs to look at: defaults they didn't choose, needs that nothing meets, existing files that change, and what becomes public on GitHub. Ask whether they approve it.
+Show the whole plan in a message, not a summary of it. Before it, say in everyday words what the user most needs to look at: defaults they didn't choose, needs that nothing meets, existing files that change, what becomes public on GitHub, and that a throwaway PR fails on purpose, to show that GitHub blocks a change that breaks something. After it, ask whether they approve it.
 
 If they change something, show the changed sections in full and ask again. Go on only after a clear approval of the whole plan. Until then, create nothing, not even the plan's file.
 
@@ -77,6 +77,6 @@ Do this right after the approval, in this order. Skip what's already true.
 
    Then save the approved plan, word for word, as `project-setup-plan.md` in the project's root. A finished plan from an earlier setup can be overwritten.
 5. **Check it.** Run `node "<skill>/scripts/look-at-folder.mjs" .`. `unfinishedSetup` must be `yes` and count every step, and `git status` must not list the plan.
-6. **The temporary clone** from step 3: delete it, and only it.
+6. **The temporary clone** from step 3: delete it with the temporary folder around it, and nothing else.
 
 Go on with step 7 of the skill.

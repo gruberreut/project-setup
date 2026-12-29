@@ -11,15 +11,15 @@ Done when: the user knows what was found, and which path is followed.
 
 ## What stops the skill
 
-In each of these cases, explain, change nothing, and stop:
+In each of these cases, explain, say what the user can do, change nothing, and stop. If several apply, name them all in one message:
 
-| Found | What to say |
-|---|---|
-| `git.isRepo` or `git.hasCommits` is `unknown` | Git can't use the folder's repo, and why |
-| `gitHub.isConnected` is `no`, and a remote isn't on github.com | The skill works only with GitHub. It creates PRs, checks and rules there, and doesn't support GitLab, Bitbucket or other hosts |
-| `gitHub.isPrivate` is `yes` | The skill supports only public repos, since a free GitHub account can't require checks on a private one |
-| `gitHub.defaultBranchIsMain` is `no` | The skill supports only repos whose default branch is `main` |
-| Either of those two is `unknown` because GitHub couldn't be reached or didn't find the repo | What failed, and to try again once it's fixed |
+| Found | Why it stops | What the user can do |
+|---|---|---|
+| `git.isRepo` or `git.hasCommits` is `unknown` | Git can't use the folder's repo, for the reason that the script gives | Repair it, or start in a new clone |
+| `gitHub.isConnected` is `no`, and a remote isn't on github.com | The skill works only with GitHub. It creates PRs, checks and rules there, and doesn't support GitLab, Bitbucket or other hosts | Move the project to a public GitHub repo and point `origin` to it, or set the project up without this skill |
+| `gitHub.isPrivate` is `yes` | The skill supports only public repos, since a free GitHub account can't require checks on a private one | Make it public in its settings on GitHub. Warn that everyone can then read every file and every old commit, so they must first check these for secrets and anything private |
+| `gitHub.defaultBranchIsMain` is `no` | The skill supports only repos whose default branch is `main` | Rename the branch in the repo's settings on GitHub |
+| Either of those two is `unknown` because GitHub couldn't be reached or didn't find the repo | What failed | Check the connection, the address and their access, then try again |
 
 An empty GitHub repo has no default branch yet, so `defaultBranchIsMain` is `unknown`. That's fine: go on.
 
@@ -62,7 +62,7 @@ If the address isn't on github.com, stop as in the table above. Otherwise look t
 gh repo view <owner>/<name> --json nameWithOwner,visibility,defaultBranchRef
 ```
 
-Stop if `visibility` isn't `PUBLIC`, or the default branch has a name other than `main`. An empty name means an empty repo: there's nothing to clone or compare, and the plan connects it.
+If this fails, say what GitHub answered, and ask for the right address or stop. If `visibility` isn't `PUBLIC`, or the default branch has a name other than `main`, stop as in the table. An empty name means an empty repo: there's nothing to clone or compare, and the plan connects it.
 
 If the repo has commits:
 
@@ -81,10 +81,14 @@ clone="$(mktemp -d)/repo" && gh repo clone <owner>/<name> "$clone" -- --quiet &&
 2. If the folder has commits of its own, check that they continue the repo's history. This writes only to the clone:
 
    ```bash
-   git -C "<clone>" fetch --quiet "$PWD" HEAD && git -C "<clone>" merge-base --is-ancestor origin/main FETCH_HEAD
+   git -C "<clone>" fetch --quiet "$PWD" HEAD && git -C "<clone>" merge-base origin/main FETCH_HEAD; echo "exit $?"
+   git -C "<clone>" rev-parse origin/main
    ```
 
-   If this fails, run `git -C "<clone>" merge-base origin/main FETCH_HEAD`. If it finds no common commit, stop, and explain that joining two unrelated histories is risky. If it finds one, the folder is behind: ask the user to bring it up to date, and stop.
+   - **It prints the same commit as `origin/main`:** they continue it. Go on.
+   - **It prints another commit:** the folder is behind. Ask the user to bring it up to date, and stop.
+   - **Exit 1, and no commit:** the two histories have nothing in common. Stop, and explain that joining them is risky. If it's the right repo, the user can clone it into a new folder, copy the files they want to keep into it without overwriting the repo's, and start the skill there.
+   - **Any other exit code:** the check itself failed. Show the error, and don't draw a conclusion from it.
 3. List what differs:
 
    ```bash
@@ -93,7 +97,7 @@ clone="$(mktemp -d)/repo" && gh repo clone <owner>/<name> "$clone" -- --quiet &&
 
    Tell the user which files are only in the folder, only in the repo, or different. For a different file, say briefly how. The user decides about each one in the plan.
 
-Keep the clone for steps 5 and 6. If the skill stops before the plan is saved, delete it, and only it.
+Keep the clone for steps 5 and 6. If the skill stops before the plan is saved, delete it with the temporary folder around it, and nothing else.
 
 ## The message
 

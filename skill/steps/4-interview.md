@@ -10,14 +10,16 @@ Read every document and task file in the folder, and in the temporary clone if t
 
 ## Topics for a new project
 
-One topic per message, in this order. Adapt the wording to the app.
+One topic per message, in this order, and one question in it: don't add a second decision to a message. Adapt the wording to the app.
+
+If the user leaves a technical choice to you, such as with "whatever you suggest", take the default and say so. After the second time, offer to use the recommended choice for the remaining technical ones too. The summary marks them all as not chosen by the user.
 
 1. **What the app does, and who it's for.**
 2. **The MVP, and what can wait.** If the project is past its MVP, ask about the next milestone instead.
-3. **How people use the MVP:** web, phone, command line, or other programs. Then propose only the parts the MVP needs, and have the user confirm them.
-4. **What the MVP stores or connects to.**
+3. **How people use the MVP:** web, phone, command line, or other programs. Then propose only the parts the MVP needs, and have the user confirm them. If that depends on whether data is shared between people or devices, ask about it here.
+4. **What the MVP stores or connects to.** Which database to use is a question of its own, asked with the stack in topic 5.
 5. **The stack of each part,** one question per part. Say that TypeScript is the default and whether it fits this part, name realistic alternatives, and ask the user to choose. If another stack fits better, say so.
-   - For a web part in TypeScript, ask the same about its framework and build tool. The default is React with Vite, which fits an app that runs only in the browser, such as one people log in to. For public pages that must be found in search or load fast on the first visit, propose a framework that renders on the server, such as Next.js or React Router.
+   - For a web part in TypeScript, then ask the same about its framework and build tool, in a message of its own. The default is React with Vite, which fits an app that runs only in the browser, such as one people log in to. For public pages that must be found in search or load fast on the first visit, propose a framework that renders on the server, such as Next.js or React Router.
 6. **Anything already decided or required,** such as hosting.
 7. **The project's name,** and the name of its GitHub repo if there's none yet. Say that the repo will be public, and under which account: `gh api user --jq .login`. Check that the name is free: `gh repo view <owner>/<name>` must not find a repo.
 
