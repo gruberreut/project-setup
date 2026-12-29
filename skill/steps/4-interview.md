@@ -1,0 +1,50 @@
+# Interview
+
+Done when: the user confirmed the summary of everything that was chosen.
+
+Ask only what's needed to set up the MVP, the smallest version worth using. Everything else becomes a task.
+
+## Before the first question
+
+Read every document and task file in the folder, and in the temporary clone if there's one. What they already answer is only confirmed: say what you understood and which file it's from, and ask whether it's right.
+
+## Topics for a new project
+
+One topic per message, in this order. Adapt the wording to the app.
+
+1. **What the app does, and who it's for.**
+2. **The MVP, and what can wait.** If the project is past its MVP, ask about the next milestone instead.
+3. **How people use the MVP:** web, phone, command line, or other programs. Then propose only the parts the MVP needs, and have the user confirm them.
+4. **What the MVP stores or connects to.**
+5. **The stack of each part,** one question per part. Say that TypeScript is the default and whether it fits this part, name realistic alternatives, and ask the user to choose. If another stack fits better, say so.
+   - For a web part in TypeScript, ask the same about its framework and build tool. The default is React with Vite, which fits an app that runs only in the browser, such as one people log in to. For public pages that must be found in search or load fast on the first visit, propose a framework that renders on the server, such as Next.js or React Router.
+6. **Anything already decided or required,** such as hosting.
+7. **The project's name,** and the name of its GitHub repo if there's none yet. Say that the repo will be public, and under which account: `gh api user --jq .login`. Check that the name is free: `gh repo view <owner>/<name>` must not find a repo.
+
+## Topics for a new part
+
+Ask only about the part, one topic per message: what it does, how it connects to the other parts, what it stores or connects to, its stack (as in topic 5), and anything already decided.
+
+## What not to ask
+
+- **What can wait:** note it as a task, including ideas mentioned in passing and parts for later.
+- **Smaller tools,** such as the linter or the test runner: the plan proposes them.
+- **Folders:** a part goes in `apps/<name>`, or in `packages/<name>` if it's a library that other parts use. This holds for a single part too. Names are lowercase words joined by hyphens.
+- **Design details:** what's unclear goes in the draft HLD's "Open questions".
+
+## The summary
+
+End with a summary of everything that was chosen:
+
+- what the app does, and for whom
+- the MVP, and what can wait
+- each part, with its folder, language, framework and build tool
+- what it stores or connects to
+- anything already decided
+- the names of the project and its GitHub repo
+
+For a new part, leave out what the interview didn't cover.
+
+Mark each default that the user didn't choose themselves, for example "React with Vite (default, not discussed)". Ask whether all of it is right.
+
+If the user changes something, show the corrected summary and ask again. Go on only after a clear yes to the latest summary: an answer to another question, or "looks fine, but…", isn't one.

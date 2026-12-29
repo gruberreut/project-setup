@@ -1,0 +1,82 @@
+# Plan
+
+Done when: the user approved the plan, and it's saved.
+
+## Write the plan
+
+Steps 7 and 8 work only from the plan, and may run in a new session. Everything they need must be in it, so that nobody asks the interview's questions again. Use this form, with these headings in this order:
+
+```markdown
+# Setup plan: <project>
+
+Path: new project
+
+## Project
+
+## Choices
+
+## Files
+
+## GitHub
+
+## Steps
+
+- [ ] 1. <title>. Done when: <…>
+
+## To clean up
+
+Nothing
+```
+
+- **Path:** `new project` or `new part`.
+- **Project:**
+  - what the app does, for whom, the MVP, and what can wait
+  - each part: its name, folder and stack, what it stores or connects to, and how it's used
+  - the GitHub repo as `<owner>/<name>`, whether it must be created, and whether its `main` already has commits
+  - anything already decided
+- **Choices:** follow `<skill>/needs.md` for each new part. List the tool for each need with its reason, the needs that don't apply and why, and the needs that no tool meets. Then list the decision records to write: one per part on its stack, and one for each other choice with a real alternative.
+- **Files:**
+  - what's copied, written and changed. `<skill>/project-files/` and `<skill>/typescript/` show what can be copied
+  - each file that already exists: kept, extended, moved (and where to) or replaced. Only an older version of a process script in `scripts/` can be replaced. For a file that differs from the GitHub repo's, say which version is used, or how the two are combined
+  - the lines for `.gitleaksignore`, from step 5
+  - the gaps to fill, from the fit check, and the optional ones the user declined
+- **GitHub:**
+  - the settings and rules that will be changed. `7-set-up-project.md` or `7-add-part.md` says which
+  - the first tasks in order, each with its priority and what blocks it. Each step of the MVP is a `p1` task, small enough for one PR. The first is usually the LLD of the first feature, since design comes before code. Whatever can wait is `p3`, including parts for later. A task never has a higher priority than one that blocks it
+- **Steps:** copy the title and the "Done when" line of every numbered section in `<skill>/steps/7-set-up-project.md`, or in `<skill>/steps/7-add-part.md` for a new part. Don't add, merge or reword steps. This is the only checklist in the plan.
+- **To clean up:** "Nothing".
+
+## Get it approved
+
+Show the whole plan in a message, not a summary of it. Point out what the user most needs to look at: defaults they didn't choose, needs that nothing meets, existing files that change, and what becomes public on GitHub. Ask whether they approve it.
+
+If they change something, show the changed sections in full and ask again. Go on only after a clear approval of the whole plan. Until then, create nothing, not even the plan's file.
+
+## Prepare git and save it
+
+Do this right after the approval, in this order. Skip what's already true.
+
+1. **The repo.** Without git, run `git init -b main`. If the current branch has another name, run `git branch -m main`, which also works before the first commit.
+2. **The connection,** if the project's GitHub repo exists. Run `git remote add origin <address>`, with the address in the form the user's git uses: `gh config get git_protocol --host github.com` says `https` or `ssh`. If the repo's remote has another name, rename it with `git remote rename <name> origin`. If `origin` is already taken by another repo, ask. Then `git fetch origin`.
+3. **The repo's history,** only if GitHub has commits and the folder has none of its own (`git rev-parse --verify --quiet HEAD` fails):
+
+   ```bash
+   git reset --quiet origin/main
+   git ls-files -z --deleted | xargs -0 -I{} git restore -- {}
+   git branch --set-upstream-to=origin/main
+   ```
+
+   The files in the folder stay as they are, and the ones that only the repo has are added. Never use `git reset --hard` or `git checkout` here: they overwrite the user's files. Then run `git restore <file>` only for the files where the approved plan uses the repo's version.
+4. **The plan's file.** Keep it out of git, without a trace in `.gitignore`:
+
+   ```bash
+   exclude_file="$(git rev-parse --git-path info/exclude)"
+   mkdir -p "$(dirname "$exclude_file")"
+   git check-ignore --quiet project-setup-plan.md || printf '\n/project-setup-plan.md\n' >> "$exclude_file"
+   ```
+
+   Then save the approved plan, word for word, as `project-setup-plan.md` in the project's root. A finished plan from an earlier setup can be overwritten.
+5. **Check it.** Run `node "<skill>/scripts/look-at-folder.mjs" .`. `unfinishedSetup` must be `yes` and count every step, and `git status` must not list the plan.
+6. **The temporary clone** from step 3: delete it, and only it.
+
+Go on with step 7 of the skill.
