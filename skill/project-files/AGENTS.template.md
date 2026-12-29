@@ -53,6 +53,7 @@ Production code defines correct behaviour; tests verify it. When a test fails, f
 
 - Branch from an up-to-date `main` (`git fetch origin`; local `main` matches `origin/main`), named `<type>/<short-description>`, where the type is `feat`, `fix`, `chore`, `docs`, `refactor`, `test` or `ci`.
 - Every change reaches `main` through a PR, which the user reviews and merges. When a branch is ready to push, follow `guidelines/FINISHING_A_BRANCH.md`.
+- The git hooks in `.githooks/` block some commits and pushes, and say how to fix it. Never skip them with `--no-verify`.
 
 ## Decision Records
 
@@ -77,6 +78,7 @@ Before adding a rule here or to `CLAUDE.md`, try in order: deleting one, an auto
 Run from the repository root; each part's `AGENTS.md` lists its own.
 
 ```bash
+scripts/setup.sh           # once in each new clone: turns on the git hooks
 {{COMMANDS}}
 scripts/check-process.sh   # tasks, decision records, design docs and doc paths
 ```

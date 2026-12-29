@@ -4,7 +4,7 @@ What the agent does when the work on a branch is done, from the last task-file u
 
 ## Task files
 
-Update the task files for the completed work, archiving finished ones, as a commit on the branch (`AGENTS.md` § Task Tracking).
+Update the task files for the completed work, archiving finished ones, as a commit on the branch (`AGENTS.md` § Task Tracking). If there's really nothing to track, put a line `Tasks: none — <reason>` in a commit message; the push hook looks for one or the other.
 
 ## Feedback
 

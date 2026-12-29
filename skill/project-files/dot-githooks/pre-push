@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Blocks a push to main, a badly named branch, and a branch whose commits don't
+# update the task files. Turned on by scripts/setup.sh.
+#
+# Git writes a line to stdin for each ref being pushed:
+#   <local ref> <local commit> <remote ref> <remote commit>
+set -uo pipefail
+export LC_ALL=C # so that [a-z] never matches a capital
+
+branch_name='^(feat|fix|chore|docs|refactor|test|ci)/[a-z0-9]+(-[a-z0-9]+)*$'
+no_task_line='^Tasks: none *(—|–|-+) *[^[:space:]<-]'
+
+# An unedited move into tasks/done/ (R100) only tidies up, so it doesn't count.
+# Ticking the last items and archiving in one PR is an edited move, and does.
+changes_a_task_file() {
+  local changes
+  changes=$(git diff -M --name-status "origin/main...$1" -- ':(glob)tasks/*/**')
+  [ -n "$(grep -Ev $'^R100\t[^\t]+\ttasks/done/' <<<"$changes")" ]
+}
+
+says_no_task() {
+  [ -n "$(git log -E --grep="$no_task_line" --format=%H "origin/main..$1")" ]
+}
+
+failed=0
+while read -r _ local_commit remote_ref _; do
+  [[ "$remote_ref" == refs/heads/* ]] || continue # a tag
+  [[ "$local_commit" =~ ^0+$ ]] && continue       # deletes the remote branch
+  branch=${remote_ref#refs/heads/}
+
+  if [ "$branch" = main ]; then
+    echo "Push blocked: changes reach main only through a PR. Push a branch instead (AGENTS.md § Branch Workflow)." >&2
+    failed=1
+    continue
+  fi
+
+  if ! [[ "$branch" =~ $branch_name ]]; then
+    cat >&2 <<MSG
+Push blocked: branch "$branch" isn't named <type>/<short-description>, where
+<type> is feat, fix, chore, docs, refactor, test or ci, and the description is
+lowercase words joined by hyphens (e.g. fix/duplicate-order). Rename it with:
+git branch -m <type>/<short-description> (AGENTS.md § Branch Workflow).
+MSG
+    failed=1
+  fi
+
+  # A new project has no origin/main to compare with until its setup is pushed.
+  git rev-parse --verify --quiet origin/main >/dev/null || continue
+  [ -n "$(git rev-list --max-count=1 "origin/main..$local_commit")" ] || continue
+  if ! changes_a_task_file "$local_commit" && ! says_no_task "$local_commit"; then
+    cat >&2 <<MSG
+Push blocked: the commits on "$branch" change no task file in tasks/ (moving a
+finished one into tasks/done/ unedited doesn't count). Update the task files for the
+completed work. If there's really nothing to track, add this line to a commit message:
+Tasks: none — <reason>
+MSG
+    failed=1
+  fi
+done
+exit "$failed"

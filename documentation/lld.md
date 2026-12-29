@@ -259,14 +259,14 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 | Script | What it does |
 |---|---|
 | `scripts/check-process.sh` | Checks tasks, decision records, design docs, doc paths and CI jobs. The commit hook and CI both call it |
-| `scripts/setup.sh` | Run once in each new clone. Checks git, Node and Gitleaks, then runs `git config core.hooksPath .githooks`. If another hooks folder is set, it stops and says so |
+| `scripts/setup.sh` | Run once in each new clone. Checks git, Node and Gitleaks, then runs `git config core.hooksPath .githooks`. It lists everything missing at once. If another hooks folder is set, or `.git/hooks` holds hooks that git runs, it stops and says so, since turning ours on would silently turn those off |
 
 **The hooks,** in `.githooks/`:
 
 | Hook | What it checks |
 |---|---|
-| `pre-commit` | Secrets in the staged changes: `gitleaks git --pre-commit --staged --redact --verbose`. Without Gitleaks, it blocks the commit and says how to install it. Then `check-process.sh`, and `check-fast.sh` for each part with staged files |
-| `pre-push` | For each branch being pushed: it isn't `main`, its name is `<type>/<short-description>`, and its commits change a task file or have a line `Tasks: none — <reason>` |
+| `pre-commit` | Secrets in the staged changes: `gitleaks git --pre-commit --staged --redact --verbose`. Without Gitleaks, it blocks the commit and says how to install it. A false alarm that the user confirmed is marked with a `gitleaks:allow` comment on its line. Then `check-process.sh`, and `check-fast.sh` for each part with staged files |
+| `pre-push` | For each branch being pushed: it isn't `main`, its name is `<type>/<short-description>`, and its commits change a task file or have a line `Tasks: none — <reason>`. The reason is required, and an unedited move into `tasks/done/` doesn't count |
 
 - **Git tells `pre-push` exactly what's being pushed,** so it checks the right branch. The original hooks could only guess it from the current one. Tags and deleted branches are ignored. Without an `origin/main` to compare with, the task check is skipped.
 - **The fast checks read the working folder,** not only what's staged, so an unfinished change left out of a commit can block it.

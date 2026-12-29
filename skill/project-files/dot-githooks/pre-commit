@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Blocks a commit that holds a secret, or that fails the process checks or the fast
+# checks of a part it changes. Turned on by scripts/setup.sh.
+#
+# Known limitation: only the secret scan reads the staged snapshot. The other checks
+# read the working folder, so a change left out of the commit can block it.
+set -uo pipefail
+
+if ! command -v gitleaks >/dev/null; then
+  cat >&2 <<'MSG'
+Commit blocked: Gitleaks isn't installed, so the commit can't be checked for secrets.
+Install it with `brew install gitleaks`, or see
+https://github.com/gitleaks/gitleaks#installing. Then run scripts/setup.sh.
+MSG
+  exit 1
+fi
+
+if ! gitleaks git --pre-commit --staged --redact --verbose --no-banner; then
+  cat >&2 <<'MSG'
+Commit blocked: Gitleaks found a secret in the staged changes, or couldn't run (see
+above). Move a real secret out of the repo. If the user confirms that it's a false
+alarm, add a comment with `gitleaks:allow` on the same line.
+MSG
+  exit 1
+fi
+
+failed_checks=()
+scripts/check-process.sh || failed_checks+=("scripts/check-process.sh")
+if part_folders=$(node scripts/list-changed-parts.mjs); then
+  while IFS= read -r folder; do
+    [ -n "$folder" ] || continue
+    "$folder/check-fast.sh" </dev/null || failed_checks+=("$folder/check-fast.sh")
+  done <<<"$part_folders"
+else
+  failed_checks+=("scripts/list-changed-parts.mjs")
+fi
+
+[ "${#failed_checks[@]}" -eq 0 ] && exit 0
+{
+  echo
+  echo "Commit blocked. Fix what these reported above, then commit again:"
+  printf '  %s\n' "${failed_checks[@]}"
+} >&2
+exit 1
