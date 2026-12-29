@@ -218,7 +218,7 @@ It holds, in this order:
 
 The workflow is written in step 1, because the agent guide mentions it and each part needs a job in it. Its jobs only call the parts' commands, so it doesn't need them to exist yet. A missing workflow therefore always fails the CI job check.
 
-In step 4, the push hook is tested against a temporary local repo that stands in for GitHub, since the task check needs an `origin/main` to compare with.
+Step 4 starts by committing the setup. The mistakes are then made in a temporary copy of the project, so none of them can end up in it. The copy's `origin` is a local repo that stands in for GitHub, since the push hook's task check needs an `origin/main` to compare with.
 
 If `main` already has commits, step 5 goes through a branch and a PR, which the user merges before step 6.
 
