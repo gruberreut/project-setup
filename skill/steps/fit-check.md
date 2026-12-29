@@ -88,8 +88,8 @@ It doesn't fit if one of these is true:
   find "$(git rev-parse --git-path hooks)" -maxdepth 1 ! -type d ! -name '*.sample' -perm -u+x
   ```
 
-  Explain that git uses one hooks folder at a time, so turning on `.githooks/` would silently turn the others off, or the reverse. The process does the same job with git's own hooks. Suggest moving what the other hooks do into `.githooks/` first, as separate work with its own PR. Don't offer to do it now.
-- **PR checks are split across workflows, or run outside GitHub Actions.** A final job can wait only for jobs in its own workflow. Count the workflows that check PRs: one that only adds labels, for example, isn't a check. Then see what reported on the last merged PR, with its `headRefOid` from the command above:
+  Explain that git uses one hooks folder at a time, so turning on `.githooks/` would silently turn the others off, or the reverse. The process does the same job with git's own hooks. This also holds when the tool's files are in the repo but it isn't active in this clone. Suggest removing the tool first, as separate work with its own PR, after noting what its hooks do: once `.githooks/` is there, those checks can be added to its hooks. Don't offer to do it now.
+- **PR checks are split across workflows, or run outside GitHub Actions.** A final job can wait only for jobs in its own workflow. Count the workflows that check PRs: one that only adds labels, for example, isn't a check. Then see what reported on the last merged PR, with its `headRefOid` from the command above, or on the latest commit of `main` if no PR was merged yet:
 
   ```bash
   gh api "repos/<repo>/commits/<headRefOid>/check-runs" --jq '.check_runs[] | [.app.slug, .name, .conclusion] | @tsv'
@@ -145,11 +145,11 @@ The second command shows the older kind of rule, and answers "Branch not protect
 
 Send one message with one of these results, in plain words:
 
-- **Doesn't fit:** everything that rules it out, what you saw, and what to do about each. If the basics are missing, say plainly that the skill can't bring the process into an application that already exists: it sets up new projects, or adds a part where the process is in place. Say that nothing was changed. Then stop, and don't offer to work around it.
+- **Doesn't fit:** everything that rules it out, what you saw, and what to do about each. If the basics are missing, say plainly that the skill can't bring the process into an application that already exists: it sets up new projects, or adds a part where the process is in place. If gaps also make the checks fail, say that these don't rule it out, that the skill can fill them later, and that CI can't pass until then, not even on the PR with the user's fix. Say that nothing was changed. Then stop, and don't offer to work around it.
 - **Fits, with gaps:** the required ones and the optional ones, each with what it's for and what filling it changes, including in existing parts and on GitHub.
 - **Fits:** say so in a line.
 
-If something is unknown, show the result so far and ask about it first. Ask one question per message:
+If something is unknown and nothing rules the project out, show the result so far and ask about it first. Ask one question per message:
 
 1. Whether the plan should fill the required gaps. They go together: if the user declines one, explain what wouldn't work without it, and stop.
 2. Each kind of optional gap, one at a time. A declined one is left as it is.
