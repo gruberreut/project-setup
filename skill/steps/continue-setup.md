@@ -24,6 +24,8 @@ If you find something temporary that isn't listed, or changes that you can't exp
 
 First go through "Prepare git and save it" in `<skill>/steps/6-plan.md`, without saving the plan again. The setup may have stopped there, such as when GitHub couldn't be reached. Skip its commands about the repo's history if any step is ticked.
 
+The interrupted step can have left another branch and half-written files, which the checks would report. Look at them first with `git status` and `git log --oneline -5`. A failure that comes only from those files belongs to that step, and doesn't untick an earlier one.
+
 The steps are described in `<skill>/steps/7-set-up-project.md` for a new project, and in `<skill>/steps/7-add-part.md` for a new part. The plan's "Path" line says which. Check the "Done when" line of every ticked step:
 
 | What the step promised | How to check it now |
@@ -32,7 +34,7 @@ The steps are described in `<skill>/steps/7-set-up-project.md` for a new project
 | The checks pass | Install the packages, then run `scripts/check-process.sh` and each part's `check-all.sh` |
 | The hooks are on | `git config core.hooksPath` prints `.githooks` |
 | Each mistake was caught, then removed | No mistake is left in the project. If a check, a hook or a tool's configuration changed since the setup's last commit in that step (`git log` and `git status` show it), or you can't tell, do the step again |
-| CI passes on `main` | The latest run on `main`: `gh run list --workflow pr-checks.yml --branch main --limit 1` |
+| CI passes on `main` | The latest run on `main`: `gh run list --workflow pr-checks.yml --branch main --limit 1`. If it fails now, the fix goes through a PR once the rules are on |
 | The rules are active | The checks at the end of that step |
 | GitHub blocked the throwaway PR | The PR is closed, and its branch is gone here and on GitHub |
 | A PR is open | `gh pr view <branch> --json state,url`. If the user already merged it, that's fine too |

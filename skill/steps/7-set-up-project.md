@@ -25,7 +25,7 @@ git branch --force main origin/main   # commits that were never pushed stay on t
 
 ### Copy the process files
 
-1. Move the existing files that the plan marks as moved, and update the links to them. A design doc waits until step 8, because its format needs a task's number. Where the plan combines a file with the GitHub repo's version, do that now: `git show origin/main:<file>` prints that version.
+1. Move the existing files that the plan marks as moved, and update the links to them. The checks read every file in `tasks/` and `documentation/techDesign/`, so nothing in another format can stay there: give task files the format of `tasks/README.md` now, after the copying below, and move a design doc to `documentation/` until step 8, because its format needs a task's number. Where the plan combines a file with the GitHub repo's version, do that now: `git show origin/main:<file>` prints that version.
 2. Copy the rest:
 
    ```bash
@@ -236,6 +236,8 @@ gh repo create <owner>/<name> --public --source . --remote origin --description 
 
 If the name is taken by something else, ask the user for another.
 
+**If the rules of step 6 are already on,** because this step is done again, `main` changes only through a branch and a PR that the user merges, whatever is said below.
+
 **`main` has no commits on GitHub:** push to it directly. This push, and the push of a fix that this first CI run needs, are the only ones that skip the push hook. Commits never skip theirs.
 
 ```bash
@@ -247,14 +249,20 @@ If it isn't `main`, run `gh repo edit --default-branch main`.
 
 **`main` already has commits:** push `chore/project-setup` normally, and open a PR with every section of `.github/pull_request_template.md` filled in. Once its checks pass, give the user the link and ask them to review and merge it. Then wait. Don't merge it or go on to step 6 before that. They can also come back later with `/project-setup`. After the merge: `git switch main`, `git pull --ff-only`, and `git branch -D chore/project-setup`.
 
-**Wait for CI on `main`.** A run takes a few seconds to appear:
+**Wait for CI on `main`,** with the commit that was pushed:
 
 ```bash
-gh run list --workflow pr-checks.yml --branch main --commit "$(git rev-parse HEAD)" --json databaseId,status,conclusion
-gh run watch <databaseId> --exit-status
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  run="$(gh run list --workflow pr-checks.yml --branch <branch> --commit <commit> --limit 1 --json status,conclusion,databaseId --jq '.[] | "\(.status) \(.conclusion) \(.databaseId)"')"
+  case "$run" in completed*) break ;; esac
+  sleep 10
+done
+echo "${run:-no run yet}"
 ```
 
-If it fails, read `gh run view <databaseId> --log-failed`, fix the cause, and commit. Then push it the same way: to `main` if it had no commits before this setup, and otherwise through another PR that the user merges. Never weaken a check to make it pass.
+Run it again until it says `completed`. The steps below wait the same way, with the PR's branch and latest commit. Don't judge by single checks before that: `all-checks-passed` appears only once the other jobs are done.
+
+If it says `failure`, read `gh run view <databaseId> --log-failed`, fix the cause, and commit. Then push it the same way: to `main` if it had no commits before this setup, and otherwise through another PR that the user merges. Never weaken a check to make it pass.
 
 ## 6. Turn on the rules for `main`
 
@@ -268,7 +276,16 @@ gh api --method PATCH 'repos/{owner}/{repo}' \
   -F delete_branch_on_merge=true --silent
 ```
 
-Then look for rulesets that already exist, so that none is created twice: `gh api 'repos/{owner}/{repo}/rulesets'`. If there's none, create it:
+Then look at what already protects `main`:
+
+```bash
+gh api 'repos/{owner}/{repo}/rules/branches/main' --jq '.[] | {type, ruleset_id}'
+gh api 'repos/{owner}/{repo}/branches/main/protection'   # "Branch not protected" when there's none
+```
+
+- **Nothing:** create the ruleset below. Leave rulesets for other branches or tags alone.
+- **A ruleset for `main`:** change it as described below, if it differs.
+- **The older kind, "branch protection":** it applies together with the ruleset, so an approval or an old check that it requires would block every PR. Show the user what it requires, and ask whether to remove what conflicts. Don't go on to step 7 before that's settled.
 
 ```bash
 gh api --method POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
@@ -338,13 +355,13 @@ Start with a clean working folder, on the branch whose checks are being shown: a
    gh pr create --base main --title "Don't merge: shows that failing checks block a merge" --body "Each part has a failing test on purpose. This PR will be closed."
    ```
 
-4. Add the PR's number to the bullet. Then wait with `gh pr checks <number> --watch`. Until the run appears, it says that there are no checks: run it again. It fails once a check fails. When none is pending anymore, list the results:
+4. Add the PR's number to the bullet. Then wait for CI as in step 5, and list the results:
 
    ```bash
-   gh pr checks <number> --json name,bucket --jq '.[] | "\(.bucket) \(.name)"'
+   gh run view <databaseId> --json jobs --jq '.jobs[] | "\(.conclusion) \(.name)"'
    ```
 
-   Every part's job and `all-checks-passed` must say `fail`, and `process-checks` and `secret-scan` must say `pass`. Look at the log of each part's job: the failing test must be the reason.
+   Every part's job and `all-checks-passed` must say `failure`, and `process-checks` and `secret-scan` must say `success`. Look at the log of each part's job: the failing test must be the reason.
 5. Ask GitHub whether the PR can be merged: `gh pr view <number> --json mergeStateStatus --jq .mergeStateStatus`. It must say `BLOCKED`. `UNKNOWN` means that GitHub hasn't worked it out yet: ask again after a few seconds. `UNSTABLE` means that the failing check isn't required: fix the rules in step 6.
 
    **Never try to merge it, not even to see it refused.** If the rules were wrong, the mistakes would land on `main`.
@@ -373,7 +390,7 @@ Follow `tasks/README.md` § Rules and `documentation/templates/task-section.md`.
 - **A task that needs another one** has a line `**Blocked by:** § N`, and right after it a line that says why.
 - **What can wait is `p3`.** For a part that comes later, the task is to add it with `/project-setup`. Don't use `p2` for it: a `p2` technical task would be listed before the MVP's first feature.
 - **A need that the plan lists as unmet** becomes a `p3` task too, since the plan may be deleted.
-- **Task files that the project already has** stay, with the changes that the plan lists.
+- **Task files that the project already has** got their format in step 1. Now make the other changes that the plan lists.
 
 ### Write the draft HLD
 
@@ -397,6 +414,6 @@ The first task listed must be a step of the MVP. If it isn't, correct the priori
 
 Commit, and push `docs/mvp-design` through the hooks. This PR needs no `/code-review`, although `guidelines/FINISHING_A_BRANCH.md` asks for one: it holds only what the plan already describes, and the user reviews it. Open the PR with `gh pr create`, filling every section of `.github/pull_request_template.md`. In "Tried in the running app", say "no", because it only holds documents and tasks.
 
-Wait with `gh pr checks <number> --watch` until every check passes. Then `mergeStateStatus` must say `CLEAN`. If it says `BLOCKED` although the checks passed, the rules ask for something that the user can't give, such as an approval: fix step 6.
+Wait for CI as in step 5. It must say `success`. Then `mergeStateStatus` must say `CLEAN`, with `UNKNOWN` meaning to ask again. If it still says `BLOCKED` after a minute, the rules ask for something that the user can't give, such as an approval: fix step 6.
 
 Leave the PR open. The user reviews and merges it.
