@@ -161,7 +161,7 @@ A final job can wait only for jobs in its own workflow, which is why split workf
 
 - **The current task check** is run from the skill's folder by `check-task-files.mjs`, a small script that uses the project's own bug number. It catches task files in an older format, such as many finished tasks in one archive file, before the plan replaces the project's scripts. The skill names the files to convert first.
 - **`unknown` is never a yes.** The agent shows what it found and asks. It also asks about anything a script can't judge, such as whether open GitHub issues are a second task system.
-- **A temporary problem isn't a result.** With uncommitted changes, an out-of-date `main` or no network, the skill says what to fix and stops.
+- **A temporary problem isn't a result.** With uncommitted changes, an out-of-date `main`, a setup PR that's still open or no network, the skill says what to fix and stops.
 - **The parts' own tests aren't run,** since they may need installs or a database. CI's result is used.
 - **Husky, Lefthook, pre-commit or another hooks folder:** git uses one hooks folder at a time, so ours would silently turn the others off, or the reverse. The skill explains that it uses git's own hooks for the same purpose, suggests migrating first, and stops. The migration is separate work with its own PR.
 
@@ -222,7 +222,7 @@ Step 4 starts by committing the setup. The mistakes are then made in a temporary
 
 If `main` already has commits, step 5 goes through a branch and a PR, which the user merges before step 6.
 
-**Steps for a new part,** all on one branch: fill the gaps, create the part, add its CI job, show that its checks fail when they should, open the PR, and show with a throwaway PR from the same branch that GitHub blocks a merge. If `main` has no rules, or its rules require other checks, such as one per part, they're created or changed once the PR is open, with the user's OK, before the throwaway PR. The skill first says that other open PRs will be blocked until this one is merged and they're updated from `main`.
+**Steps for a new part,** all on one branch: start the branch and fill the gaps, create the part, add its CI job, show that each check and hook fails when it should, open the PR, check the rules for `main`, and show with a throwaway PR from the same branch that GitHub blocks a merge. If `main` has no rules, or its rules require other checks, such as one per part, they're created or changed once the PR is open, with the user's OK, before the throwaway PR. The skill first says that other open PRs will be blocked until this one is merged and they're updated from `main`.
 
 **Continuing:** the skill first clears "To clean up", then checks the "Done when" line of every ticked step. If one no longer holds, it unticks the step, tells the user, and redoes it. If the user wants something different from the plan, the skill changes the plan and asks for approval before going on.
 
@@ -322,7 +322,7 @@ Only GitHub's own actions are used, at a major version. `.nvmrc` holds the Node 
 
 **Repo settings:** squash merging only, and branches are deleted after merging.
 
-**The throwaway PR** has one mistake in each part. The skill confirms that each part's job and `all-checks-passed` fail, and that GitHub reports the PR as blocked. It never tries to merge.
+**The throwaway PR** has one mistake in each part. When a part is added, the mistakes are in the new part and in existing parts whose commands or CI job were added. The skill confirms that each part's job and `all-checks-passed` fail, and that GitHub reports the PR as blocked. It never tries to merge.
 
 ## TypeScript preset
 
