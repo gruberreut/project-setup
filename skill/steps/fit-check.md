@@ -41,11 +41,11 @@ It doesn't fit if one of these is missing:
 
 ## Does it work today?
 
-It doesn't fit if one of these fails:
+It doesn't fit if one of these fails for a reason other than a gap.
+
+**A failure that comes only from a missing piece listed under "Gaps" is that gap,** not a failure. This holds for the process checks and for CI. Go through every problem that the output reports, and name the missing piece behind each one: a deleted hook, for example, also makes the guides name a file that doesn't exist. If a single problem has another cause, or you can't tell, the project doesn't fit. A check that can't run at all because of a gap, such as without the settings file, has shown nothing yet: say so, and that it runs in the first step after the gaps are filled.
 
 1. **The project's own process checks:** `scripts/check-process.sh`. An older project may not have it. Then run the scripts that its workflow or agent guide names for checking tasks, decision records and docs. Read a script before running it, and leave it out if it changes files.
-
-   A failure counts even when it comes from a missing piece that's listed under "Gaps" below, such as a deleted hook. Name that piece as what to fix.
 2. **The skill's current task check,** which also finds an older format, such as many finished tasks in one archive file:
 
    ```bash
@@ -56,10 +56,10 @@ It doesn't fit if one of these fails:
 3. **The latest finished CI run on `main`:**
 
    ```bash
-   gh run list --repo <repo> --workflow <workflow file> --branch main --event push --status completed --limit 10 --json conclusion,createdAt,headSha,url
+   gh run list --repo <repo> --workflow <workflow file> --branch main --event push --status completed --limit 10 --json databaseId,conclusion,createdAt,headSha,url
    ```
 
-   Take the newest one that wasn't `cancelled` or `skipped`. Anything but `success` is a failure. If the workflow doesn't run on pushes to `main`, use the last merged PR instead:
+   Take the newest one that wasn't `cancelled` or `skipped`. Anything but `success` is a failure. `gh run view <databaseId> --repo <repo> --log-failed` shows what caused it. If the workflow doesn't run on pushes to `main`, use the last merged PR instead:
 
    ```bash
    gh pr list --repo <repo> --state merged --base main --limit 100 --json number,url,mergedAt,headRefOid --jq 'max_by(.mergedAt)'
