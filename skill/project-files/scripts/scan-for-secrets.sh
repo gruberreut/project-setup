@@ -10,6 +10,7 @@
 # Known limitation: --staged misses a file that .git/info/attributes hides. Only this
 # clone has that file, so CI still finds the secret.
 set -uo pipefail
+unset CDPATH # with it, cd could go to another folder, and prints where it went
 cd "$(dirname "$0")/.."
 
 fail() {
