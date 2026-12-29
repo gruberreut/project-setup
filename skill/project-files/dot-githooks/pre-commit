@@ -6,32 +6,8 @@
 # read the working folder, so a change left out of the commit can block it.
 set -uo pipefail
 
-if ! command -v gitleaks >/dev/null; then
-  cat >&2 <<'MSG'
-Commit blocked: Gitleaks isn't installed, so the commit can't be checked for secrets.
-Install it with `brew install gitleaks`, or see
-https://github.com/gitleaks/gitleaks#installing. Then run scripts/setup.sh.
-MSG
-  exit 1
-fi
-
-# Gitleaks reads the output of `git diff`, and reports no secrets when it can't: when
-# the user's settings always color it, or .gitattributes hides a file's changes.
-# An empty tree as the source of attributes ignores .gitattributes (Git 2.41 or later).
-scan_staged_changes() {
-  GIT_ATTR_SOURCE=$(git hash-object -t tree /dev/null) \
-    GIT_CONFIG_COUNT=2 \
-    GIT_CONFIG_KEY_0=color.ui GIT_CONFIG_VALUE_0=false \
-    GIT_CONFIG_KEY_1=color.diff GIT_CONFIG_VALUE_1=false \
-    gitleaks git --pre-commit --staged --redact --verbose --no-banner
-}
-
-if ! scan_staged_changes; then
-  cat >&2 <<'MSG'
-Commit blocked: Gitleaks found a secret in the staged changes, or couldn't run (see
-above). Move a real secret out of the repo. If the user confirms that it's a false
-alarm, add a comment with `gitleaks:allow` on the same line.
-MSG
+if ! scripts/scan-for-secrets.sh --staged; then
+  echo "Commit blocked by the secret scan." >&2
   exit 1
 fi
 

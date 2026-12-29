@@ -254,22 +254,23 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 | `check-fast.sh` | Formatting, linting and type checks |
 | `check-all.sh` | `check-fast.sh`, then the tests and the build |
 
-**The project has two of its own:**
+**The project has three of its own:**
 
 | Script | What it does |
 |---|---|
 | `scripts/check-process.sh` | Checks tasks, decision records, design docs, doc paths and CI jobs. The commit hook and CI both call it |
+| `scripts/scan-for-secrets.sh` | Runs Gitleaks on the staged changes (`--staged`) or on the history of the current commit (`--history`). The commit hook and CI both call it |
 | `scripts/setup.sh` | Run once in each new clone. Checks git, Node and Gitleaks, then runs `git config core.hooksPath .githooks`. It lists everything missing at once, including hooks that git would silently skip. If another hooks folder is set, or `.git/hooks` holds hooks that git runs, it stops and says so, since turning ours on would silently turn those off |
 
 **The hooks,** in `.githooks/`:
 
 | Hook | What it checks |
 |---|---|
-| `pre-commit` | Secrets in the staged changes: `gitleaks git --pre-commit --staged --redact --verbose`. Without Gitleaks, it blocks the commit and says how to install it. A false alarm that the user confirmed is marked with a `gitleaks:allow` comment on its line. Then `check-process.sh`, and `check-fast.sh` for each part with staged files |
+| `pre-commit` | Secrets in the staged changes, with `scan-for-secrets.sh`. Without Gitleaks, it blocks the commit and says how to install it. A false alarm that the user confirmed is marked with a `gitleaks:allow` comment on its line. Then `check-process.sh`, and `check-fast.sh` for each part with staged files |
 | `pre-push` | For each branch being pushed: it isn't `main`, its name is `<type>/<short-description>`, and its commits change a task file or have a line `Tasks: none — <reason>`. The reason is required, and an unedited move into `tasks/done/` doesn't count |
 
 - **Git tells `pre-push` exactly what's being pushed,** so it checks the right branch. The original hooks could only guess it from the current one. Tags and deleted branches are ignored. Without an `origin/main` to compare with, the task check is skipped.
-- **The secret scan turns off git's colors and `.gitattributes`,** which can hide a change from Gitleaks without any error. The `secret-scan` job in CI needs the same. Ignoring `.gitattributes` needs Git 2.41 or later; an older one still scans everything else.
+- **The secret scan turns off git's colors and `.gitattributes`,** which can hide a change from Gitleaks without any error. It also stops if git fails, since Gitleaks would then report success. Ignoring `.gitattributes` needs Git 2.41 or later; an older one still scans everything else.
 - **The fast checks read the working folder,** not only what's staged, so an unfinished change left out of a commit can block it.
 - **A change to a shared library runs only its own fast checks** at commit. CI finds what it breaks in other parts.
 - **The setup's push to an empty `main`** uses `--no-verify`, and so does the push of any fix its first CI run needs. This ends when the rules on `main` are turned on. The only other exception is the throwaway PR, whose mistakes the hooks would stop.
@@ -285,10 +286,10 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 |---|---|
 | One per part, with the part's name | Installs what the part needs, then runs its `check-all.sh` |
 | `process-checks` | Runs `scripts/check-process.sh`, and the tests of the copied scripts |
-| `secret-scan` | Downloads Gitleaks at a fixed version, verifies its checksum, and scans the whole git history |
+| `secret-scan` | Downloads Gitleaks at a fixed version and verifies its checksum, with `scripts/install-gitleaks-for-ci.sh`, then scans the whole history of the commit being checked, including what was added inside merge commits. Other branches are left out, or a secret on one of them would fail every PR |
 | `all-checks-passed` | Always runs, and fails unless every other job succeeded |
 
-**`scripts/check-ci-jobs.mjs`** fails when a part has no job with its name, a job is missing from the `needs` of `all-checks-passed`, or that job lacks `if: always()`. Node can't read YAML without a package, so it reads the file as text and expects a fixed layout: job names indented by two spaces, and `needs` on one line. If it can't find these, it fails and says what it expected.
+**`scripts/check-ci-jobs.mjs`** fails when a part has no job with its name, that job doesn't run the part's `check-all.sh`, one of the three jobs above is missing or doesn't do its work, a job uses `continue-on-error`, a job is missing from the `needs` of `all-checks-passed` or named there without existing, or `all-checks-passed` lacks `if: always()`. Node can't read YAML without a package, so it reads the file as text and expects a fixed layout: job names indented by two spaces, and `needs` on one line. If it can't find these, it fails and says what it expected.
 
 Only GitHub's own actions are used, at a major version. `.nvmrc` holds the Node version for every project, since the process checks need Node whatever the stack.
 
@@ -348,7 +349,7 @@ Paths on the left are in `starting-files/`.
 | `dot-claude/hooks/remind-at-commit.sh`, `lib/runs-git.sh` | `.claude/hooks/remind-at-commit.mjs` | Merged and rewritten in Node |
 | `dot-claude/settings.json` | the same | Only the reminder is left |
 | `documentation/templates/*` | the same | The decision record template refers to the settings file instead of naming parts. The LLD template's sections no longer assume a web app with a database |
-| New | `scripts/process-settings.mjs`, `check-ci-jobs.mjs`, `check-process.sh`, `list-changed-parts.mjs`, `setup.sh` | With tests |
+| New | `scripts/process-settings.mjs`, `check-ci-jobs.mjs`, `check-process.sh`, `list-changed-parts.mjs`, `setup.sh`, `scan-for-secrets.sh`, `install-gitleaks-for-ci.sh` | The `.mjs` scripts and `setup.sh` have tests. The sample project tests the scan |
 | New | `scripts/require-node-version.mjs` | Imported by every script. Stops with a clear message when Node doesn't support `import.meta.main`, where today some scripts do nothing and report success |
 
 **Process decision records.** They're copied to `documentation/decisions/`, dated when the project is set up. Each is short, and gives reasons that hold in any project. Their numbers aren't preset: they take the next available ones, in this order, after any records the project already has. Shipped files therefore refer to a record by its title, never by its number:

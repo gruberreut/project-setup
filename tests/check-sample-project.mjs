@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -21,6 +21,8 @@ const GAP_VALUES = {
   COMMANDS: "scripts/next-number.sh section   # the next free task number",
   HOW_TO_TRY_THE_APP: "There's nothing to run yet.",
   BUG_TASK_NUMBER: "0",
+  PART_JOBS: "  shop:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - run: apps/shop/check-all.sh",
+  PART_JOB_NAMES: "shop",
   BASELINE_ROW: "| 2027-01-15 | baseline | 50 | 900 | 0 | 950 | 150 |",
 };
 
@@ -56,6 +58,9 @@ function fillGaps() {
   run("node", [COPY_FILES, project, "--check-gaps"]);
 }
 
+// Made here, so that no key is ever in this repo.
+const fakeKey = `ghp_${randomBytes(18).toString("hex")}`;
+
 /** Tries to commit a new file, and expects the commit hook to block it. */
 function assertCommitBlocked(file, text, reason) {
   writeFileSync(at(file), text);
@@ -73,8 +78,6 @@ function checkHooks() {
   assert.match(run("git", ["push", "origin", "main"], { shouldFail: true }), /only through a PR/);
   run("git", ["push", "--quiet", "--no-verify", "origin", "main"]);
 
-  // Made here, so that no key is ever in this repo.
-  const fakeKey = `ghp_${randomBytes(18).toString("hex")}`;
   assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /RuleID: +github-pat[^]*found a secret/);
   // Settings that hide the key from Gitleaks unless the hook turns them off.
   run("git", ["config", "color.ui", "always"]);
@@ -98,18 +101,75 @@ function checkHooks() {
   run("git", ["push", "--quiet", "origin", "feat/cart"]);
 }
 
+/** What CI's secret-scan job runs. Each secret is on a branch of its own, so the scan can't find it through another one. */
+function checkHistoryScan() {
+  const scan = (options) => run("scripts/scan-for-secrets.sh", ["--history"], options);
+  const commitSkippingHooks = () => {
+    run("git", ["add", "--all"]);
+    run("git", ["commit", "--quiet", "--no-verify", "-m", "Change"]);
+  };
+  const secret = `token = "${fakeKey}"\n`;
+  scan();
+
+  run("git", ["switch", "--quiet", "-c", "deleted-later"]);
+  writeFileSync(at("apps/shop/config.txt"), secret);
+  commitSkippingHooks();
+  run("git", ["rm", "--quiet", "apps/shop/config.txt"]);
+  commitSkippingHooks();
+  const [, fingerprint] = scan({ shouldFail: true }).match(/^Fingerprint: (.*)$/m);
+  writeFileSync(at(".gitleaksignore"), `${fingerprint}\n`);
+  scan();
+  rmSync(at(".gitleaksignore"));
+
+  run("git", ["switch", "--quiet", "-c", "hidden-by-attributes", "main"]);
+  writeFileSync(at(".gitattributes"), "*.txt -diff\n");
+  writeFileSync(at("apps/shop/config.txt"), secret);
+  commitSkippingHooks();
+  scan({ shouldFail: true });
+
+  run("git", ["switch", "--quiet", "-c", "inside-a-merge", "main"]);
+  run("git", ["commit", "--quiet", "--no-verify", "--allow-empty", "-m", "Another commit"]);
+  run("git", ["merge", "--quiet", "--no-ff", "--no-commit", "feat/cart"]);
+  writeFileSync(at("apps/shop/config.txt"), secret);
+  commitSkippingHooks();
+  scan({ shouldFail: true });
+
+  // The branches above still hold their secrets.
+  run("git", ["switch", "--quiet", "feat/cart"]);
+  scan();
+
+  const shallowClone = path.join(root, "shallow");
+  run("git", ["clone", "--quiet", "--depth", "1", `file://${project}`, shallowClone]);
+  assert.match(run(path.join(shallowClone, "scripts/scan-for-secrets.sh"), ["--history"], { shouldFail: true }), /doesn't have the whole history/);
+
+  // Git can't list the history of a repo without commits, and Gitleaks alone reports success.
+  const emptyRepo = path.join(root, "empty");
+  run("git", ["init", "--quiet", emptyRepo]);
+  cpSync(at("scripts"), path.join(emptyRepo, "scripts"), { recursive: true });
+  assert.match(run(path.join(emptyRepo, "scripts/scan-for-secrets.sh"), ["--history"], { shouldFail: true }), /Git can't list the changes/);
+}
+
 try {
   run("git", ["init", "--quiet", "-b", "main"]);
   run("node", [COPY_FILES, project]);
   fillGaps();
   mkdirSync(at(PART.folder), { recursive: true });
   writeFileSync(at(`${PART.folder}/check-fast.sh`), PART_CHECK, { mode: 0o755 });
+  writeFileSync(at(`${PART.folder}/check-all.sh`), '#!/usr/bin/env bash\n"$(dirname "$0")/check-fast.sh"\n', { mode: 0o755 });
+  writeFileSync(at(".nvmrc"), "26\n");
   writeFileSync(at("scripts/process-settings.json"), JSON.stringify({ bugTaskNumber: 0, parts: [PART] }, null, 2));
   console.log(run("scripts/check-process.sh", []).trim());
-  assert.match(run("node", ["scripts/decisions/decision-index.mjs", "--area", "process"]), /^11 decision records for process\n {2}0001 /);
+  assert.match(run("node", ["scripts/decisions/decision-index.mjs", "--area", "process"]), /^13 decision records for process\n {2}0001 /);
 
   assert.doesNotMatch(run("node", [COPY_FILES, project]), /^(Copied|Replaced)/m);
   checkHooks();
+  checkHistoryScan();
+  run("node", ["--test", "scripts/**/*.test.mjs"]);
+
+  const workflow = at(".github/workflows/pr-checks.yml");
+  renameSync(workflow, at("moved.yml"));
+  assert.match(run("scripts/check-process.sh", [], { shouldFail: true }), /pr-checks\.yml has problems:\s+the file doesn't exist/);
+  renameSync(at("moved.yml"), workflow);
 
   appendFileSync(at("AGENTS.md"), "\nSee `guidelines/GONE.md`.\n");
   assert.match(run("scripts/check-process.sh", [], { shouldFail: true }), /guidelines\/GONE\.md/);

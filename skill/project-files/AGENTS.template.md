@@ -11,7 +11,7 @@ Rules for any AI coding agent working on {{PROJECT_NAME}}: {{PROJECT_DESCRIPTION
 | `documentation/` | Design docs in `techDesign/<topic>/`, `templates/`, and `ARCHITECTURE.md` once several parts share something | changing a design or a rule |
 | `decisions/`, in each part and in `documentation/` | Decision records: why something was chosen, and what was rejected | changing a design or a rule: § Decision Records |
 | `guidelines/` | Conventions shared by several parts; one part's are in its own `guidelines/` | naming: `guidelines/NAMING.md` |
-| `scripts/process-settings.json` | The project's parts, for the scripts that check tasks and docs | adding, renaming or moving a part |
+| `scripts/process-settings.json` | The project's parts, for the scripts that check tasks and docs | adding, renaming or moving a part, which also needs its job in `.github/workflows/pr-checks.yml` |
 
 Each part of the application has its own agent guide, guidelines, architecture page and decisions in its folder. Only what several parts share goes in the root folders.
 
@@ -80,5 +80,5 @@ Run from the repository root; each part's `AGENTS.md` lists its own.
 ```bash
 scripts/setup.sh           # once in each new clone: turns on the git hooks
 {{COMMANDS}}
-scripts/check-process.sh   # tasks, decision records, design docs and doc paths
+scripts/check-process.sh   # tasks, decision records, design docs, doc paths and CI jobs
 ```
