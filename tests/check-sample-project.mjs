@@ -67,6 +67,12 @@ const MISTAKES_IN_A_REACT_PART = [
   { what: "CSS", file: "src/mistake.css", text: "a {\n  colr: red;\n}\n", caughtBy: /property-no-unknown/ },
   { what: "the build", file: "index.html", text: '<script type="module" src="/src/gone.tsx"></script>\n', caughtBy: /gone\.tsx/, onlyInCheckAll: true },
 ];
+const MISTAKES_IN_A_LIBRARY = [
+  { what: "a Node global", file: "src/mistake.ts", text: "export const platform = process.platform;\n", caughtBy: /src\/mistake\.ts.*TS2591.*'process'/ },
+  { what: "a Node import", file: "src/mistake.ts", text: 'export { readFileSync } from "node:fs";\n', caughtBy: /src\/mistake\.ts.*TS2591.*'node:fs'/ },
+  { what: "a Node import without its prefix", file: "src/mistake.ts", text: 'export { readFileSync } from "fs";\n', caughtBy: /src\/mistake\.ts.*TS2591.*'fs'/ },
+  { what: "a browser global", file: "src/mistake.ts", text: "export const title = () => document.title;\n", caughtBy: /src\/mistake\.ts.*TS2584.*'document'/ },
+];
 
 const root = mkdtempSync(path.join(tmpdir(), "sample-project-"));
 const project = path.join(root, "project");
@@ -164,11 +170,15 @@ function checkHooks() {
 }
 
 async function checkParts() {
+  // A library's tests may use Node, and its code still may not.
+  const library = PARTS.find(({ kind }) => kind === "library");
+  writeFileSync(at(`${library.folder}/src/usesNode.test.ts`), `import { existsSync } from "node:fs";\n${TEST_IMPORT}test("runs in Node", () => expect(existsSync(process.cwd())).toBe(true));\n`);
+
   // A copy next to the web part uses the same packages, so both lists of mistakes run at once.
   const webPart = PARTS.find(({ kind }) => kind === "react-vite");
   const webPartCopy = { ...webPart, folder: `${webPart.folder}-copy` };
   cpSync(at(webPart.folder), at(webPartCopy.folder), { recursive: true });
-  await Promise.all([...PARTS.map((part) => checkPart(part, MISTAKES_IN_ANY_PART)), checkPart(webPartCopy, MISTAKES_IN_A_REACT_PART)]);
+  await Promise.all([...PARTS.map((part) => checkPart(part, part.kind === "library" ? [...MISTAKES_IN_ANY_PART, ...MISTAKES_IN_A_LIBRARY] : MISTAKES_IN_ANY_PART)), checkPart(webPartCopy, MISTAKES_IN_A_REACT_PART)]);
   rmSync(at(webPartCopy.folder), { recursive: true });
 }
 

@@ -15,5 +15,6 @@ failed=0
 # From the root, because Prettier reads .prettierignore only from the folder it runs in.
 (cd ../.. && prettier --check "$part_folder") || failed=1
 eslint . --max-warnings 0 || failed=1
-tsc || failed=1
+tsc -p tsconfig.src.json || failed=1
+tsc -p tsconfig.test.json || failed=1
 exit "$failed"
