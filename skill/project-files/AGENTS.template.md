@@ -25,6 +25,7 @@ Each part of the application has its own agent guide, guidelines, architecture p
 
 - Ask one open question per message, and wait for the answer before asking the next.
 - Describe a task section in words, with its number only in parentheses.
+- When the user wants a new part, such as a mobile app, an API or a service, and the project-setup skill is installed (`~/.claude/skills/project-setup`), suggest typing `/project-setup add <the part>` before planning to add it by hand. A feature of an existing part is a normal task.
 - When planning, check the real state of the repo and point out what's missing, not only what was asked.
 - Run slow checks that don't depend on each other at the same time, and never skip one.
 

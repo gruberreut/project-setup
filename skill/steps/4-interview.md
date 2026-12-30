@@ -8,6 +8,10 @@ Ask only what's needed to set up the MVP, the smallest version worth using. Ever
 
 Read every document and task file in the folder, and in the temporary clone if there's one. What they already answer is only confirmed: say what you understood and which file it's from, and ask whether it's right.
 
+## What a part is
+
+The user may not know the word. The first time you use it, explain it in one sentence, with examples that fit the project: a part is a piece of the application with its own folder and its own checks, such as a web app, an API, a single microservice, or a library that other parts share.
+
 ## Topics for a new project
 
 One topic per message, in this order, and one question in it: don't add a second decision to a message. Adapt the wording to the app.
@@ -25,7 +29,9 @@ If the user leaves a technical choice to you, such as with "whatever you suggest
 
 ## Topics for a new part
 
-Start with an open question about which part to add: a task about a part for later is a guess, not an answer. Then ask only about that part, one topic per message: what it does, how it connects to the other parts, what it stores or connects to, its stack (as in topic 5), and anything already decided, such as its name.
+If the user said what to add when they started the skill, confirm in one sentence how you understood it. Otherwise, start with an open question about what to add: a task about a part for later is a guess, not an answer. If the answer is a feature of an existing part, say that it's a normal task which doesn't need this skill, and stop.
+
+Then ask only about that part, one topic per message: what it does, how it connects to the other parts, what it stores or connects to, its stack (as in topic 5), and anything already decided, such as its name.
 
 ## What not to ask
 

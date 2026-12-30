@@ -38,6 +38,8 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 
 **`SKILL.md`** has `disable-model-invocation: true`, so the skill runs only when the user types `/project-setup`. It grants itself no permissions, so Claude Code asks as usual. It stays a short list: after a long conversation is summarized, Claude Code keeps only the first 5,000 tokens of a skill. It tells the agent to read a step's file again whenever it starts or continues that step.
 
+**Text after the command** says what the user wants, such as `/project-setup add a mobile app`. It's free text, so nobody has to know the word "part", and `argument-hint` shows an example while the user types. The folder still decides which path is followed, and the text saves the interview a question. Without application code, the skill says that there's nothing to add to yet, and asks whether the application is in a GitHub repo, or whether to set up a new project. A setup that didn't finish is finished first, without the request. A feature of an existing part is a normal task: the skill says so and stops.
+
 **The files in `steps/`:** `1-check-version.md`, `2-check-prerequisites.md`, `3-look-at-folder.md`, `4-interview.md`, `5-check-dependencies.md`, `6-plan.md` and `8-finish.md`. Step 7 has one file for each path, `7-set-up-project.md` and `7-add-part.md`. `continue-setup.md` continues a saved plan, and `fit-check.md` checks a project that has code. `SKILL.md` gives the skill's folder through `${CLAUDE_SKILL_DIR}`, which Claude Code fills in only there, so the other files write `<skill>`.
 
 **Copying** is done by `skill/scripts/copy-files.mjs`, so the agent never retypes a file:
@@ -188,7 +190,9 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 - **Folders aren't asked about.** A part goes in `apps/<name>`, or `packages/<name>` for a library other parts use. This holds even for a single part, so adding a second never moves the first.
 - **Design details aren't asked about.** What's still unclear goes in the draft HLD's "Open questions".
 
-**When adding a part,** the questions are only about it: what it does, how it connects to the other parts, what it stores or connects to, its stack, and anything already decided.
+**When adding a part,** the questions are only about it: what it does, how it connects to the other parts, what it stores or connects to, its stack, and anything already decided. What the user typed after the command is only confirmed.
+
+**The word "part"** is explained in one sentence the first time the interview uses it.
 
 ## Saved plan
 
