@@ -154,7 +154,7 @@ A final job can wait only for jobs in its own workflow, which is why split workf
 
 **Fits, with gaps**, if nothing above applies but something is missing:
 
-- **Required for a new part:** the settings file with the scripts that read it, the git hooks, the secret scan, the final CI job, and rules on `main` that require exactly `all-checks-passed`. Each existing part also needs its two commands and a CI job with its name, because the hooks and the CI job check cover every part. If the user declines one, the skill stops.
+- **Required for a new part:** the settings file with the scripts that read it, the git hooks, the secret scan, the final CI job, and rules on `main` that require exactly `all-checks-passed`. Each existing part also needs its two commands and a CI job with its name, because the hooks and the CI job check cover every part. If the user declines one, the skill stops. A process check or CI run that fails only because one of these is missing counts as that gap, not as a failure. If it reports anything else too, the project doesn't fit.
 - **Optional:** the process decision records, or an existing part without its own guide or architecture page.
 
 **Fits**, if nothing is missing.
