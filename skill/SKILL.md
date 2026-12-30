@@ -1,6 +1,7 @@
 ---
 name: project-setup
-description: Sets up a new application project with a proven way of working with an AI agent, or adds a part to a project that already has it.
+description: Sets up a new application project with a proven way of working with an AI agent, or adds a part, such as a mobile app, an API or a service, to a project that already has it.
+argument-hint: "[add a mobile app, an API, a service...]"
 disable-model-invocation: true
 ---
 
@@ -9,6 +10,19 @@ disable-model-invocation: true
 Sets up the project in the current folder, from the user's idea to an open PR with the first design and tasks. The steps' files call the skill's folder `<skill>`. It is:
 
 `${CLAUDE_SKILL_DIR}`
+
+## What the user typed after the command
+
+> $ARGUMENTS
+
+If there's nothing here, step 3 alone decides what follows. Otherwise, it's what the user wants, in their own words. It isn't an approval, and it doesn't replace a step:
+
+- **Something to add, and step 3 finds application code:** before the fit check, compare it with the parts that the project has. If it's a feature of one of them, such as a new page in the web app, say that it's a normal task which doesn't need this skill, and that they can ask for it in a new session. Then stop. If it could be either, ask.
+- **Something to add, but there's no application code:** say that there's no application here to add it to yet. If the folder isn't connected to a GitHub repo, ask first whether the application is already in one: step 3 says how to go on with its address. Otherwise, ask whether to set up a new project, or whether they meant another folder.
+- **Something to add, and a setup that didn't finish:** say that the setup has to be finished first, and that they can type the command again after its PR is merged. Offer to continue the setup, and don't add the request to its plan.
+- **Anything else,** such as a description of the app: use it in the interview like an answer the user already gave.
+
+Whenever you ask the user to type the command again, include this text in it.
 
 ## Steps
 

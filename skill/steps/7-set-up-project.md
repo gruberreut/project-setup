@@ -390,7 +390,7 @@ Follow `tasks/README.md` § Rules and `documentation/templates/task-section.md`.
 
 - **The MVP becomes `p1` tasks in the plan's order,** each small enough for one PR. The first is usually the LLD of the first feature, in the category `tech`. It also settles the HLD's open questions and gets the user's approval of the HLD. A later feature that this LLD doesn't cover starts with extending it.
 - **A task that needs another one** has a line `**Blocked by:** § N`, and right after it a line that says why.
-- **What can wait is `p3`.** For a part that comes later, the task is to add it with `/project-setup`. Don't use `p2` for it: a `p2` technical task would be listed before the MVP's first feature.
+- **What can wait is `p3`.** For a part that comes later, the task is to add it with `/project-setup add <the part>`. Don't use `p2` for it: a `p2` technical task would be listed before the MVP's first feature.
 - **A need that the plan lists as unmet** becomes a `p3` task too, since the plan may be deleted.
 - **Task files that the project already has** got their format in step 1. Now make the other changes that the plan lists.
 
