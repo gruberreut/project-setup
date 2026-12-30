@@ -123,18 +123,27 @@ This lists the skill's files that are missing or different. A file that only dif
 | The git hooks | `git ls-files -s .githooks` doesn't list `pre-commit` and `pre-push`, both with mode `100755`. Hooks that only aren't turned on in this clone aren't a gap |
 | The secret scan | `pre-commit` doesn't run `scripts/scan-for-secrets.sh --staged`, or the workflow has no job `secret-scan` that runs it with `--history` |
 | The final CI job | The workflow has no job `all-checks-passed` that waits for all the others, has a `paths` or `branches` filter that leaves out some PRs to `main`, or has a job that's skipped on PRs, such as a deployment. The required check would then never pass |
-| Rules on `main` | They don't require a PR, or require anything but exactly `all-checks-passed`: see below |
+| Rules on `main` | They don't require a PR, require any check but exactly `all-checks-passed`, or require an approval, which nobody can give on their own PR: see below |
 | Each existing part's two commands | `git ls-files -s <folder>/check-fast.sh <folder>/check-all.sh` doesn't list both with mode `100755` |
 | Each existing part's CI job | The workflow has no job with the part's name that runs its `check-all.sh` |
 
 The existing parts are the ones in the settings file. Without it, take them from the agent guide and the folders that have a project file such as `package.json`, and ask the user whether the list is right. If a part is in the repo's root instead of a folder of its own, the project doesn't fit: the settings file can't describe it, and moving it is separate work.
 
 ```bash
-gh api "repos/<repo>/rules/branches/main" --jq '.[] | {type, ruleset_id, checks: .parameters.required_status_checks}'
+gh api "repos/<repo>/rules/branches/main" --jq '.[] | {type, ruleset_id, checks: .parameters.required_status_checks, approvals: .parameters.required_approving_review_count}'
 gh api "repos/<repo>/branches/main/protection"
 ```
 
 The second command shows the older kind of rule, and answers "Branch not protected" when there's none. Both kinds apply together.
+
+**If the user isn't an admin** (`gitHub.userIsAdmin`), the second command answers "Not Found" whether or not there's such a rule. Use this instead:
+
+```bash
+gh api "repos/<repo>/branches/main" --jq .protection
+```
+
+- **`enabled` is `false`:** there's no rule of the older kind.
+- **`enabled` is `true`:** there is one, and `contexts` lists the checks it requires. GitHub doesn't show what else it requires, such as a PR or an approval. That's unknown, even if the first command shows rules that are right: ask the user to find out from an admin.
 
 **Optional:**
 
@@ -148,6 +157,11 @@ Send one message with one of these results, in plain words:
 - **Doesn't fit:** everything that rules it out, what you saw, and what to do about each. If the basics are missing, say plainly that the skill can't bring the process into an application that already exists: it sets up new projects, or adds a part where the process is in place. If gaps also make the checks fail, say that these don't rule it out, that the skill can fill them later, and that CI can't pass until then, not even on the PR with the user's fix. Say that nothing was changed. Then stop, and don't offer to work around it.
 - **Fits, with gaps:** the required ones and the optional ones, each with what it's for and what filling it changes, including in existing parts and on GitHub.
 - **Fits:** say so in a line.
+
+**The user's permission on the repo can stop the skill too,** even if the project fits. `gitHub.userIsAdmin` shows it. In these two cases, show the result, say what stops the skill and why, and stop before the interview. If both apply, name only the Admin role:
+
+- **The rules on `main` are a gap, and the user isn't an admin:** only an admin can fill it. If an organization owns the repo, the user can ask one of its admins for the Admin role, and then type the command again. If a person owns it, only they are an admin, so they have to add the part themselves.
+- **The permission is `READ` or `TRIAGE`:** the user can't push the part's branch. They can ask an admin or the owner for write access, and then type the command again.
 
 If something is unknown and nothing rules the project out, show the result so far and ask about it first. Ask one question per message:
 

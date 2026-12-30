@@ -19,7 +19,8 @@ In each of these cases, explain, say what the user can do, change nothing, and s
 | `gitHub.isConnected` is `no`, and a remote isn't on github.com | The skill works only with GitHub. It creates PRs, checks and rules there, and doesn't support GitLab, Bitbucket or other hosts | Move the project to a public GitHub repo and point `origin` to it, or set the project up without this skill |
 | `gitHub.isPrivate` is `yes` | The skill supports only public repos, since a free GitHub account can't require checks on a private one | Make it public in its settings on GitHub. Warn that everyone can then read every file and every old commit, so they must first check these for secrets and anything private |
 | `gitHub.defaultBranchIsMain` is `no` | The skill supports only repos whose default branch is `main` | Rename the branch in the repo's settings on GitHub |
-| Either of those two is `unknown` because GitHub couldn't be reached or didn't find the repo | What failed | Check the connection, the address and their access, then try again |
+| `gitHub.userIsAdmin` is `no`, and this is a new project: see "Admin rights" below before you decide | The setup changes the repo's settings and creates the rules that protect `main`. GitHub lets only an admin of the repo do that | If an organization owns the repo, ask one of its admins for the Admin role. If a person owns it, only they are an admin: they can run the setup themselves. Or use a repo of the user's own |
+| `isPrivate`, `defaultBranchIsMain` or `userIsAdmin` is `unknown` because GitHub couldn't be reached or didn't find the repo | What failed | Check the connection, the address and their access, then try again |
 
 An empty GitHub repo has no default branch yet, so `defaultBranchIsMain` is `unknown`. That's fine: go on.
 
@@ -30,6 +31,20 @@ If `gitHub.isConnected` is `unknown` because of several remotes, ask which one i
 - **`applicationCode` is `yes`:** follow `<skill>/steps/fit-check.md`. The rest of this file is only for a new project.
 - **`unknown`:** say which files make it unclear, and ask whether they belong to an application.
 - **`no`:** it's a new project. Go on below.
+
+### Admin rights
+
+A new project needs them, so without them, stop as in the table above, before the interview. Adding a part needs them only if the rules on `main` have to change, which the fit check looks at.
+
+If the GitHub repo has commits, the application may be only there: the folder can be empty, behind, or on another branch. So before you stop, list the repo's files:
+
+```bash
+gh api "repos/<owner>/<name>/git/trees/main?recursive=1" --jq '.tree[].path'
+```
+
+If they include an application, with a project file such as `package.json` and source files, don't stop for this: go on below. If it's unclear, ask.
+
+### A folder inside another repo
 
 If `git.isInsideAnotherRepo` is `yes` and the folder isn't a repo itself, ask whether this is a project of its own. If it belongs to the outer repo, ask the user to start the skill in that repo's root, and stop.
 
@@ -59,10 +74,12 @@ The folder has commits of its own when `git.isRepo` is `yes` and `git rev-parse 
 If the address isn't on github.com, stop as in the table above. Otherwise look the repo up before cloning anything:
 
 ```bash
-gh repo view <owner>/<name> --json nameWithOwner,visibility,defaultBranchRef
+gh repo view <owner>/<name> --json nameWithOwner,visibility,defaultBranchRef,viewerPermission
 ```
 
 If this fails, say what GitHub answered, and ask for the right address or stop. If `visibility` isn't `PUBLIC`, or the default branch has a name other than `main`, stop as in the table. An empty name means an empty repo: there's nothing to clone or compare, and the plan connects it.
+
+If `viewerPermission` is `MAINTAIN`, `WRITE`, `TRIAGE` or `READ`, the user isn't an admin: follow "Admin rights" before you clone or compare anything. An empty repo has no application, so stop there. If the permission is missing or is anything else but `ADMIN`, say so and ask.
 
 If the repo has commits:
 

@@ -54,7 +54,7 @@ It tells the user what it found, then follows one of four paths, checked in this
 | **Code, in a project that fits** (see "A project with code is judged by its current state") | Adds a part. If there are gaps in the process, it shows them and proposes filling them in the plan |
 | **Code, in a project that doesn't fit** | Explains what it found and why it can't continue, and changes nothing |
 
-When it isn't clear whether something counts as application code, such as a few scripts or an unfinished prototype, it asks. If the folder isn't connected to a GitHub repo, it asks whether the project has one, and offers to clone it into an empty folder, or to create one if there's none. The user can also say what they want when starting the skill, such as `/project-setup add a mobile app`. The folder still decides the path, and a feature of an existing part is turned away as a normal task. An existing file is never silently overwritten: the plan says whether each one is kept, extended, moved or, for an older version of a process script, replaced.
+When it isn't clear whether something counts as application code, such as a few scripts or an unfinished prototype, it asks. If the folder isn't connected to a GitHub repo, it asks whether the project has one, and offers to clone it into an empty folder, or to create one if there's none. If it's connected to one, or the user names one, the skill checks that they're an admin of it: only an admin can change its settings and the rules on `main`. A new project needs that, so without it the skill says so and stops before the interview. The user can also say what they want when starting the skill, such as `/project-setup add a mobile app`. The folder still decides the path, and a feature of an existing part is turned away as a normal task. An existing file is never silently overwritten: the plan says whether each one is kept, extended, moved or, for an older version of a process script, replaced.
 
 **Rejected:** a second command for adding a part. It would need a second link to install, and a name that explains what a part is.
 
@@ -73,7 +73,7 @@ The skill checks whether it can add a part to the project. It only reads files a
 It shows what it found, with one of three results:
 
 - **Fits:** the skill goes on to the interview.
-- **Fits, with gaps:** the basics are there, they work, and nothing clashes. The plan proposes how to fill the gaps.
+- **Fits, with gaps:** the basics are there, they work, and nothing clashes. The plan proposes how to fill the gaps. If the rules on `main` are one of them and the user isn't an admin of the repo, the skill can't fill it, so it says so and stops. It also stops if the user can't push to the repo.
 - **Doesn't fit:** the basics are missing, something clashes, or the checks already fail.
 
 **Why:** what matters is whether a part can be added now, whoever set the process up.

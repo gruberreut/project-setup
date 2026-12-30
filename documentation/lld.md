@@ -118,6 +118,7 @@ How the script decides:
 - **Application code** is `yes` when there's both a project file, such as `package.json` or `go.mod`, and source files. Only one of them, or a file the script doesn't recognize, is `unknown`. Hidden files and folders count as settings. Dependencies and what git ignores are left out.
 - **The GitHub repo** is the one that `origin` points to, or the only remote. With several remotes and no `origin`, it's `unknown`. A remote that isn't on github.com is reported as not connected, with its address, and the skill stops (see "The GitHub repo").
 - **An empty GitHub repo** has no default branch yet, so whether it's `main` is `unknown`. So is anything about a repo that can't be reached.
+- **Whether the user is an admin** comes from the permission that GitHub reports for them. A lower one is `no`, and a missing or unrecognized one is `unknown`.
 
 ### The GitHub repo
 
@@ -131,6 +132,8 @@ If the folder isn't connected to a GitHub repo, the skill asks whether the proje
 | **Yes, and the folder has its own git history, unrelated to the repo's** | The skill stops and explains, because joining two histories is risky |
 
 **Before cloning or comparing,** the skill looks the repo up with `gh repo view`, and stops with an explanation if it's private or its default branch isn't `main`. The same goes for a repo that's already connected.
+
+**Admin rights** are checked in the same call, because only an admin can change the repo's settings and the rules on `main`. Without them, a new project stops before the interview. The application may be only on GitHub, when the folder is empty, behind or on another branch. So the skill lists the repo's files before it stops, since adding a part needs admin rights only if the rules have to change.
 
 **A remote that isn't on github.com,** such as one on GitLab or Bitbucket, stops the skill: it explains that it works only with GitHub, and changes nothing. The PRs, checks and rules it sets up are GitHub's.
 
@@ -156,13 +159,14 @@ A final job can wait only for jobs in its own workflow, which is why split workf
 
 **Fits, with gaps**, if nothing above applies but something is missing:
 
-- **Required for a new part:** the settings file with the scripts that read it, the git hooks, the secret scan, the final CI job, and rules on `main` that require exactly `all-checks-passed`. Each existing part also needs its two commands and a CI job with its name, because the hooks and the CI job check cover every part. If the user declines one, the skill stops. A process check or CI run that fails only because one of these is missing counts as that gap, not as a failure. If it reports anything else too, the project doesn't fit.
+- **Required for a new part:** the settings file with the scripts that read it, the git hooks, the secret scan, the final CI job, and rules on `main` that require a PR, exactly the check `all-checks-passed`, and no approval. Each existing part also needs its two commands and a CI job with its name, because the hooks and the CI job check cover every part. If the user declines one, the skill stops. A process check or CI run that fails only because one of these is missing counts as that gap, not as a failure. If it reports anything else too, the project doesn't fit.
 - **Optional:** the process decision records, or an existing part without its own guide or architecture page.
 
 **Fits**, if nothing is missing.
 
 - **The current task check** is run from the skill's folder by `check-task-files.mjs`, a small script that uses the project's own bug number. It catches task files in an older format, such as many finished tasks in one archive file, before the plan replaces the project's scripts. The skill names the files to convert first.
 - **`unknown` is never a yes.** The agent shows what it found and asks. It also asks about anything a script can't judge, such as whether open GitHub issues are a second task system.
+- **A gap in the rules on `main` needs an admin.** If the user isn't one, the skill shows the result and stops before the interview. If the rules are right, it goes on, as long as the user can push to the repo. GitHub doesn't show the older kind of rule in full to others, so what it leaves out is unknown.
 - **A temporary problem isn't a result.** With uncommitted changes, an out-of-date `main`, a setup PR that's still open or no network, the skill says what to fix and stops.
 - **The parts' own tests aren't run,** since they may need installs or a database. CI's result is used.
 - **Husky, Lefthook, pre-commit or another hooks folder:** git uses one hooks folder at a time, so ours would silently turn the others off, or the reverse. The skill explains that it uses git's own hooks for the same purpose, suggests migrating first, and stops. The migration is separate work with its own PR.
@@ -466,5 +470,5 @@ The two full throwaway projects from the HLD's "Verified by" follow, with the us
 - Everything in the HLD's "Verified by".
 - A setup continued after stopping in the middle of steps 2, 4 and 7 of the saved plan cleans up what's temporary and finishes.
 - With an older version installed, the skill offers the update. With no network, it goes on.
-- A private repo, a repo whose default branch isn't `main`, and a project that uses Husky each stop the skill with an explanation and no changes.
+- A private repo, a repo whose default branch isn't `main`, a new project in a repo where the user isn't an admin, and a project that uses Husky each stop the skill with an explanation and no changes.
 - An empty folder with an existing GitHub repo is cloned only after the user's OK, and a project without one gets a new repo.

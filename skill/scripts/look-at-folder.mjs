@@ -3,7 +3,7 @@
 //
 // Usage: node look-at-folder.mjs <folder>
 //   Prints JSON. Each fact has an answer, "yes", "no" or "unknown", and what it's
-//   based on. The last two facts about GitHub are there only when a repo is connected.
+//   based on. Most facts about GitHub are there only when a repo is connected.
 import "../project-files/scripts/require-node-version.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
@@ -217,19 +217,26 @@ function findGitHubRepo(folder, isRepo) {
   }
 }
 
+function findAdminRights(permission) {
+  const basis = `GitHub says the user's permission on the repo is ${permission}`;
+  if (permission === "ADMIN") return yes(basis);
+  if (["MAINTAIN", "WRITE", "TRIAGE", "READ"].includes(permission)) return no(basis);
+  return unknown(`GitHub's answer doesn't show a permission that this script knows: ${permission}`);
+}
+
 function lookAtGitHub(folder, isRepo) {
   const connection = findGitHubRepo(folder, isRepo);
   if (!connection.repo) return connection;
   let details;
   try {
-    const answer = run("gh", ["repo", "view", `https://github.com/${connection.repo}`, "--json", "nameWithOwner,visibility,defaultBranchRef"], {
+    const answer = run("gh", ["repo", "view", `https://github.com/${connection.repo}`, "--json", "nameWithOwner,visibility,defaultBranchRef,viewerPermission"], {
       timeout: GITHUB_TIME_LIMIT_IN_SECONDS * 1000,
       env: { GH_PROMPT_DISABLED: "1" },
     });
     details = JSON.parse(answer);
   } catch (error) {
     const problem = unknown(explainFailure("gh repo view", error));
-    return { ...connection, isPrivate: problem, defaultBranchIsMain: problem };
+    return { ...connection, isPrivate: problem, defaultBranchIsMain: problem, userIsAdmin: problem };
   }
   const visibility = details.visibility.toLowerCase();
   const defaultBranch = details.defaultBranchRef?.name || null;
@@ -242,6 +249,7 @@ function lookAtGitHub(folder, isRepo) {
     isPrivate: (visibility === "public" ? no : yes)(`GitHub says the repo is ${visibility}`),
     defaultBranch,
     defaultBranchIsMain,
+    userIsAdmin: findAdminRights(details.viewerPermission),
   };
 }
 
