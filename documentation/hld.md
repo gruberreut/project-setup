@@ -265,6 +265,7 @@ The LLD sorts every file into one of these groups.
 Postponed:
 
 - Private GitHub repos. On a free account, they can't require checks to pass before a merge. If the connected repo is private, the skill says so and changes nothing
+- Projects on GitLab, Bitbucket or another host than GitHub. The skill says so and changes nothing
 - Migrating a project from Husky or another tool that manages git hooks
 - Windows without WSL
 - Bringing the process into a codebase that doesn't have it

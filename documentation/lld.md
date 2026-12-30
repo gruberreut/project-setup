@@ -18,6 +18,7 @@ Tool facts below were checked against current documentation and package registri
 skill/                  linked to ~/.claude/skills/project-setup
   SKILL.md              the short list of steps
   steps/                one file per step, read when the step starts
+  needs.md              what every part needs, and how to choose tools for it
   scripts/              what the skill runs itself
   project-files/        what's copied into every project
   typescript/           the TypeScript preset
@@ -36,6 +37,8 @@ ln -s ~/dev/project-setup/skill ~/.claude/skills/project-setup
 Claude Code supports a link to a skill folder and reads `SKILL.md` from its target. Only `skill/` is linked, so this repo's own rules, tests and documents aren't part of the installed skill. Nothing in the clone goes into a project except the files the skill copies.
 
 **`SKILL.md`** has `disable-model-invocation: true`, so the skill runs only when the user types `/project-setup`. It grants itself no permissions, so Claude Code asks as usual. It stays a short list: after a long conversation is summarized, Claude Code keeps only the first 5,000 tokens of a skill. It tells the agent to read a step's file again whenever it starts or continues that step.
+
+**The files in `steps/`:** `1-check-version.md`, `2-check-prerequisites.md`, `3-look-at-folder.md`, `4-interview.md`, `5-check-dependencies.md`, `6-plan.md` and `8-finish.md`. Step 7 has one file for each path, `7-set-up-project.md` and `7-add-part.md`. `continue-setup.md` continues a saved plan, and `fit-check.md` checks a project that has code. `SKILL.md` gives the skill's folder through `${CLAUDE_SKILL_DIR}`, which Claude Code fills in only there, so the other files write `<skill>`.
 
 **Copying** is done by `skill/scripts/copy-files.mjs`, so the agent never retypes a file:
 
@@ -111,7 +114,7 @@ How the script decides:
 
 - **An unticked step** is one in the checklist under the plan's "Steps" heading. Without that checklist, the answer is `unknown`.
 - **Application code** is `yes` when there's both a project file, such as `package.json` or `go.mod`, and source files. Only one of them, or a file the script doesn't recognize, is `unknown`. Hidden files and folders count as settings. Dependencies and what git ignores are left out.
-- **The GitHub repo** is the one that `origin` points to, or the only remote. With several remotes and no `origin`, it's `unknown`. A remote that isn't on github.com is reported as not connected, with its address.
+- **The GitHub repo** is the one that `origin` points to, or the only remote. With several remotes and no `origin`, it's `unknown`. A remote that isn't on github.com is reported as not connected, with its address, and the skill stops (see "The GitHub repo").
 - **An empty GitHub repo** has no default branch yet, so whether it's `main` is `unknown`. So is anything about a repo that can't be reached.
 
 ### The GitHub repo
@@ -126,6 +129,8 @@ If the folder isn't connected to a GitHub repo, the skill asks whether the proje
 | **Yes, and the folder has its own git history, unrelated to the repo's** | The skill stops and explains, because joining two histories is risky |
 
 **Before cloning or comparing,** the skill looks the repo up with `gh repo view`, and stops with an explanation if it's private or its default branch isn't `main`. The same goes for a repo that's already connected.
+
+**A remote that isn't on github.com,** such as one on GitLab or Bitbucket, stops the skill: it explains that it works only with GitHub, and changes nothing. The PRs, checks and rules it sets up are GitHub's.
 
 **Connecting a folder without git to a repo with commits** happens after the plan is approved: `git init -b main`, add the remote, fetch, then `git reset origin/main`. This starts the local `main` from the repo's history without touching the files in the folder. Files that only the repo has are then restored from it.
 
@@ -154,9 +159,9 @@ A final job can wait only for jobs in its own workflow, which is why split workf
 
 **Fits**, if nothing is missing.
 
-- **The current task check** is run from the skill's folder, with the project's own bug number. It catches task files in an older format, such as many finished tasks in one archive file, before the plan replaces the project's scripts. The skill names the files to convert first.
+- **The current task check** is run from the skill's folder by `check-task-files.mjs`, a small script that uses the project's own bug number. It catches task files in an older format, such as many finished tasks in one archive file, before the plan replaces the project's scripts. The skill names the files to convert first.
 - **`unknown` is never a yes.** The agent shows what it found and asks. It also asks about anything a script can't judge, such as whether open GitHub issues are a second task system.
-- **A temporary problem isn't a result.** With uncommitted changes, an out-of-date `main` or no network, the skill says what to fix and stops.
+- **A temporary problem isn't a result.** With uncommitted changes, an out-of-date `main`, a setup PR that's still open or no network, the skill says what to fix and stops.
 - **The parts' own tests aren't run,** since they may need installs or a database. CI's result is used.
 - **Husky, Lefthook, pre-commit or another hooks folder:** git uses one hooks folder at a time, so ours would silently turn the others off, or the reverse. The skill explains that it uses git's own hooks for the same purpose, suggests migrating first, and stops. The migration is separate work with its own PR.
 
@@ -213,11 +218,11 @@ It holds, in this order:
 
 The workflow is written in step 1, because the agent guide mentions it and each part needs a job in it. Its jobs only call the parts' commands, so it doesn't need them to exist yet. A missing workflow therefore always fails the CI job check.
 
-In step 4, the push hook is tested against a temporary local repo that stands in for GitHub, since the task check needs an `origin/main` to compare with.
+Step 4 starts by committing the setup. The mistakes are then made in a temporary copy of the project, so none of them can end up in it. The copy's `origin` is a local repo that stands in for GitHub, since the push hook's task check needs an `origin/main` to compare with.
 
 If `main` already has commits, step 5 goes through a branch and a PR, which the user merges before step 6.
 
-**Steps for a new part,** all on one branch: fill the gaps, create the part, add its CI job, show that its checks fail when they should, open the PR, and show with a throwaway PR from the same branch that GitHub blocks a merge. If `main` has no rules, or its rules require other checks, such as one per part, they're created or changed once the PR is open, with the user's OK, before the throwaway PR. The skill first says that other open PRs will be blocked until this one is merged and they're updated from `main`.
+**Steps for a new part,** all on one branch: start the branch and fill the gaps, create the part, add its CI job, show that each check and hook fails when it should, open the PR, check the rules for `main`, and show with a throwaway PR from the same branch that GitHub blocks a merge. If `main` has no rules, or its rules require other checks, such as one per part, they're created or changed once the PR is open, with the user's OK, before the throwaway PR. The skill first says that other open PRs will be blocked until this one is merged and they're updated from `main`.
 
 **Continuing:** the skill first clears "To clean up", then checks the "Done when" line of every ticked step. If one no longer holds, it unticks the step, tells the user, and redoes it. If the user wants something different from the plan, the skill changes the plan and asks for approval before going on.
 
@@ -317,7 +322,7 @@ Only GitHub's own actions are used, at a major version. `.nvmrc` holds the Node 
 
 **Repo settings:** squash merging only, and branches are deleted after merging.
 
-**The throwaway PR** has one mistake in each part. The skill confirms that each part's job and `all-checks-passed` fail, and that GitHub reports the PR as blocked. It never tries to merge.
+**The throwaway PR** has one mistake in each part. When a part is added, the mistakes are in the new part and in existing parts whose commands or CI job were added. The skill confirms that each part's job and `all-checks-passed` fail, and that GitHub reports the PR as blocked. It never tries to merge.
 
 ## TypeScript preset
 
@@ -414,7 +419,7 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 
 ### Used only by the skill
 
-`SKILL.md`, `steps/`, `scripts/` (`check-for-update.sh`, `check-prerequisites.sh`, `look-at-folder.mjs`, `copy-files.mjs`), the list of needs, and `typescript/`, whose files are copied only for TypeScript parts.
+`SKILL.md`, `steps/`, `scripts/` (`check-for-update.sh`, `check-prerequisites.sh`, `look-at-folder.mjs`, `check-task-files.mjs`, `copy-files.mjs`), the list of needs in `needs.md`, and `typescript/`, whose files are copied only for TypeScript parts.
 
 ### Not shipped
 
