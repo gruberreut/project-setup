@@ -2,6 +2,7 @@
 # This part's formatting, linting and type checks. Runs them all, so that one run shows
 # every problem.
 set -uo pipefail
+unset CDPATH # with it, cd could go to another folder, and prints where it went
 cd "$(dirname "$0")" || exit 1
 part_folder=$PWD
 if ! [ -d ../../node_modules ]; then

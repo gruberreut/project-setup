@@ -2,6 +2,7 @@
 # Run with a Node older than the skill's scripts support. Checks that each of them
 # stops with a message, instead of doing nothing and reporting success.
 set -uo pipefail
+unset CDPATH # with it, cd could go to another folder, and prints where it went
 cd "$(dirname "$0")/.."
 
 checked=0

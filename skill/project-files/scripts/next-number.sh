@@ -13,6 +13,7 @@ case "$kind" in
   *) echo "usage: $0 section|bug|decision" >&2; exit 1 ;;
 esac
 
+unset CDPATH # with it, cd could go to another folder, and prints where it went
 cd "$(dirname "$0")/.."
 bug_task_number=$(node scripts/process-settings.mjs --bug-task-number)
 
