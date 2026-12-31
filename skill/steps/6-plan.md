@@ -34,7 +34,12 @@ Nothing
   - each part: its name, folder and stack, what it stores or connects to, and how it's used
   - the GitHub repo as `<owner>/<name>`, whether it must be created, and whether its `main` already has commits
   - anything already decided
-- **Choices:** follow `<skill>/needs.md` for each new part. Give the reason for each part's stack, including the long-run needs it was weighed against. List the tool for each need with its reason, the needs that don't apply and why, and the needs that no tool meets. Name the versions of the languages, and Node's, which every project needs: `26` if nothing calls for another. Then list the decision records to write: one per part on its stack, and one for each other choice with a real alternative.
+- **Choices:** follow `<skill>/needs.md` for each new part. Give the reason for each part's stack, including the long-run needs it was weighed against. List the tool for each need with its reason, the needs that don't apply and why, and the needs that no tool meets. Name the versions of the languages, and Node's, which every project needs: `26` if nothing calls for another. Then list, for each new part, what becomes of the rules in `<skill>/part-files/`. Read those files in full for this:
+  - each rule or section that's left out, with one of these reasons: the technology has nothing that it applies to, the plan decided otherwise (say what), or it's about server data that the MVP doesn't use. That the project is still small is never a reason. If nothing is left out, say so. A rule that only needs other words or another number isn't left out: say what changes, such as another main screen size
+  - the rules for server data: included, in the task that introduces it (name the task), or left out because no task does
+  - the rules that get an automatic check, and those that stay in the guide only because the linter can't check them, as `<skill>/needs.md` says
+
+  Then list the decision records to write: one per part on its stack, and one for each other choice with a real alternative, such as another main screen size than the narrow one.
 - **Files:**
   - what's copied, written and changed. `<skill>/project-files/` and `<skill>/typescript/` show what can be copied
   - each file that already exists: kept, extended, moved (and where to) or replaced. Only an older version of a process script in `scripts/` can be replaced. For a file that differs from the GitHub repo's, say which version is used, or how the two are combined
@@ -56,7 +61,7 @@ Nothing
 
 ## Get it approved
 
-Show the whole plan in a message, not a summary of it. Before it, say in everyday words what the user most needs to look at: choices they didn't make themselves, needs that nothing meets, ideas that are left out, what the plan says about designs they already approved, existing files that change or are deleted, and which of those can't be restored from git, what becomes public on GitHub, and which PRs they'll see there: one that fails on purpose and is closed, to show that GitHub blocks a change that breaks something, and those that they review and merge, with what each holds. After it, ask whether they approve it.
+Show the whole plan in a message, not a summary of it. Before it, say in everyday words what the user most needs to look at: choices they didn't make themselves, needs that nothing meets, ideas and rules that are left out, what the plan says about designs they already approved, existing files that change or are deleted, and which of those can't be restored from git, what becomes public on GitHub, and which PRs they'll see there: one that fails on purpose and is closed, to show that GitHub blocks a change that breaks something, and those that they review and merge, with what each holds. After it, ask whether they approve it.
 
 If they change something, show the changed sections in full and ask again. Go on only after a clear approval of the whole plan. Until then, create nothing, not even the plan's file.
 

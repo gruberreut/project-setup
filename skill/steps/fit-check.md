@@ -150,6 +150,8 @@ gh api "repos/<repo>/branches/main" --jq .protection
 - The process decision records that `--compare` lists as missing.
 - An existing part without its own `AGENTS.md` or `CLAUDE.md`, or without an `ARCHITECTURE.md`.
 
+An existing part without `guidelines/COMPONENTS.md`, or without some of the rules in `<skill>/part-files/`, isn't a gap.
+
 **Approved designs without the "Decision records" line.** An older `check-design-docs.mjs` passes without it, so look for them yourself, if there's a folder `documentation/techDesign`:
 
 ```bash
