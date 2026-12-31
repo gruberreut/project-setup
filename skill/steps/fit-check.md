@@ -145,7 +145,7 @@ gh api "repos/<repo>/branches/main" --jq .protection
 - **`enabled` is `false`:** there's no rule of the older kind.
 - **`enabled` is `true`:** there is one, and `contexts` lists the checks it requires. GitHub doesn't show what else it requires, such as a PR or an approval. That's unknown, even if the first command shows rules that are right: ask the user to find out from an admin.
 
-**Optional:**
+**Optional,** unless `scripts/check-doc-paths.mjs` reports the missing file because a guide names it, or would once the gaps above are filled. Then it's a required gap, since the checks fail without it:
 
 - The process decision records that `--compare` lists as missing.
 - An existing part without its own `AGENTS.md` or `CLAUDE.md`, or without an `ARCHITECTURE.md`.
