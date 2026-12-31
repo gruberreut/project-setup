@@ -287,7 +287,7 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 
 ## The opening lines of a design
 
-Every HLD and LLD in `documentation/techDesign/` opens with three lines after its title, on lines 3, 5 and 7:
+Every HLD and LLD in `documentation/techDesign/` opens with three lines after its title, on lines 3, 5 and 7. A new one says `Status: draft` and `Decision records: open`. For example, after the user approved it:
 
 ```
 Tracked in: § 4, § 5
