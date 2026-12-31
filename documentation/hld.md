@@ -73,7 +73,7 @@ The skill checks whether it can add a part to the project. It only reads files a
 It shows what it found, with one of three results:
 
 - **Fits:** the skill goes on to the interview.
-- **Fits, with gaps:** the basics are there, they work, and nothing clashes. The plan proposes how to fill the gaps. If the rules on `main` are one of them and the user isn't an admin of the repo, the skill can't fill it, so it says so and stops. It also stops if the user can't push to the repo.
+- **Fits, with gaps:** the basics are there, they work, and nothing clashes. The plan proposes how to fill the gaps. If the rules on `main` are one of them and the user isn't an admin of the repo, the skill can't fill it, so it says so and stops. It also stops if the user can't push to the repo. An approved design without its line about decision records is a gap too, and the user confirms what the line will say.
 - **Doesn't fit:** the basics are missing, something clashes, or the checks already fail.
 
 **Why:** what matters is whether a part can be added now, whoever set the process up.
@@ -166,6 +166,18 @@ The agent proposes a tool for each need, from the tools' current documentation r
 Every part has an `ARCHITECTURE.md` in its folder, copied from a template with a fixed opening and three sections: its structure, its connections to other parts, and how it works. A part adds its own sections after those. What several parts share goes in `documentation/ARCHITECTURE.md`, and reasons go in decision records. The skill fills in the opening and the connections from the approved plan, and the rest is written as the part is built.
 
 **Rejected:** a strict outline for the whole page. Parts have little in common beyond these sections.
+
+### An approved design names its decision records
+
+The first design of an app settles things that every later feature has to follow, such as designing for desktop first. Each of these gets a decision record, and the design links to it. A decision that no later feature has to follow stays in the design.
+
+Every HLD and LLD has a line at its top that lists these records, or says that there are none and why. The agent proposes it when it asks the user to approve the design, and a check fails an approved design without it. The check can't tell whether the list is complete, but the question is always answered, and the user sees the answer.
+
+**Why:** later work reads the decision records, not the designs of other features. A decision that's only in the MVP's design would be missed.
+
+**Rejected:**
+- Only a rule in the agent guide. It's easy to miss at the moment when the design is approved.
+- Asking only when a branch is finished. By then, the user has already approved the design without seeing the question.
 
 ### TypeScript is a visible default, never a silent one
 
@@ -285,7 +297,7 @@ Postponed:
 - Migrating a project from Husky or another tool that manages git hooks
 - Windows without WSL
 - Bringing the process into a codebase that doesn't have it
-- Bringing later improvements of the skill into existing projects
+- Bringing later improvements of the skill into existing projects, beyond the gaps that the fit check looks for
 - Capturing corrections automatically
 - Testing how the agent behaves before and after setup
 - Presets for stacks other than TypeScript
@@ -300,6 +312,7 @@ None. The two raised here, private repos and the gaps in the TypeScript preset, 
 - In both, every check fails when it should, and a first task goes from its task file to a PR by following only the files the skill created.
 - A part added to one of them gets its own guide, guidelines, architecture, decisions, commands and CI job, and the existing parts change only to fill gaps listed in the approved plan.
 - With some of the process removed from one of them, but not the basics, the fit check lists the gaps and the plan proposes filling them.
+- An approved design without its line about decision records fails the check. When a part is added to a project with such a design, the plan shows the line to add, and nothing changes before the user approves it.
 - In a codebase without the process, and in a project whose process checks fail, the skill explains why it stops and changes nothing.
 - A setup stopped halfway continues from its saved plan, without repeating finished steps or asking the interview questions again.
 - With Node missing or too old, the skill offers to install it, and stops if the user declines.

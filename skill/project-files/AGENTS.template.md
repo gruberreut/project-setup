@@ -60,7 +60,9 @@ Production code defines correct behaviour; tests verify it. When a test fails, f
 
 - Before changing a design or a process rule, run `node scripts/decisions/decision-index.mjs --area <a part's name, or process>` and read the records that apply.
 - A decision gets a record when there was a real alternative, and someone without the reason could undo it or build against it at a real cost. Name the ones a plan needs, for the user to confirm with the plan, and ask about any that come up later.
-- Add the record in the same PR as the change, from `documentation/templates/decision-record.md`, which says where it goes. A decision that matters to one feature stays in its HLD or LLD.
+- In an HLD or LLD, the test is instead whether a later feature would have to follow the decision, such as designing for desktop first. If not, it stays in the design, such as a limit on one form's input.
+- When asking the user to approve an HLD or LLD, list its decisions that need or already have a record, or say "none" and why. Once it's approved, write the records, link to them from the design, and fill in its "Decision records" line and its status, all in one commit.
+- Add the record in the same PR as the change, from `documentation/templates/decision-record.md`, which says where it goes.
 - Don't write a decision down while it's still being discussed. Once it's settled and work starts, record it in the task section first.
 - Don't rewrite an accepted record. A changed decision gets a new one, and the old one's status names it.
 

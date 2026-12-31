@@ -297,6 +297,16 @@ try {
 
   appendFileSync(at("AGENTS.md"), "\nSee `guidelines/GONE.md`.\n");
   assert.match(run("scripts/check-process.sh", [], { shouldFail: true }), /guidelines\/GONE\.md/);
+
+  const checkApprovedDesign = (decisionRecords) => {
+    mkdirSync(at("documentation/techDesign/cart"), { recursive: true });
+    writeFileSync(at("documentation/techDesign/cart/hld.md"), `# Cart\n\nTracked in: § 1\n\nStatus: approved\n\nDecision records: ${decisionRecords}\n`);
+    return run("node", ["scripts/check-design-docs.mjs"], { shouldFail: true });
+  };
+  assert.match(checkApprovedDesign("open"), /line 7 isn't "Decision records/);
+  const missingRecord = checkApprovedDesign("0001, 0099");
+  assert.match(missingRecord, /0099, which doesn't exist/);
+  assert.doesNotMatch(missingRecord, /0001/);
   console.log("The sample project passes its checks, and its checks and hooks stop each mistake.");
 } finally {
   if (process.argv.includes("--keep")) console.log(`Kept in ${project}`);
