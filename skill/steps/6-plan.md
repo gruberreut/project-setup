@@ -30,25 +30,29 @@ Nothing
 
 - **Path:** `new project` or `new part`.
 - **Project:**
-  - what the app does, for whom, the MVP, and what can wait
+  - what the app does, for whom, the MVP, what can wait, and what the app may grow into
   - each part: its name, folder and stack, what it stores or connects to, and how it's used
   - the GitHub repo as `<owner>/<name>`, whether it must be created, and whether its `main` already has commits
   - anything already decided
-- **Choices:** follow `<skill>/needs.md` for each new part. List the tool for each need with its reason, the needs that don't apply and why, and the needs that no tool meets. Name the versions of the languages, and Node's, which every project needs: `26` if nothing calls for another. Then list the decision records to write: one per part on its stack, and one for each other choice with a real alternative.
+- **Choices:** follow `<skill>/needs.md` for each new part. Give the reason for each part's stack, including the long-run needs it was weighed against. List the tool for each need with its reason, the needs that don't apply and why, and the needs that no tool meets. Name the versions of the languages, and Node's, which every project needs: `26` if nothing calls for another. Then list the decision records to write: one per part on its stack, and one for each other choice with a real alternative.
 - **Files:**
   - what's copied, written and changed. `<skill>/project-files/` and `<skill>/typescript/` show what can be copied
   - each file that already exists: kept, extended, moved (and where to) or replaced. Only an older version of a process script in `scripts/` can be replaced. For a file that differs from the GitHub repo's, say which version is used, or how the two are combined
+  - nothing that only one editor or IDE reads, such as `.vscode/` or `.cursorrules`: the project must work the same in any of them
+  - in a new project, each file with an agent's rules for one editor, such as `.cursorrules`, `.cursor/rules/` or `.github/copilot-instructions.md`: which of its rules move to `AGENTS.md`, which are dropped because they conflict with the process, and that the file is then deleted. If the user wants to keep it, it stays as it is. For a new part, leave such files alone
   - the lines for `.gitleaksignore`, from step 5
   - the gaps to fill, from the fit check, and the optional ones the user declined
 - **GitHub:**
   - the settings and rules that will be changed. `7-set-up-project.md` or `7-add-part.md` says which
+  - every PR that the user will see on GitHub, in order, with what it holds and what they do with it: the throwaway PR, which is closed and stays in GitHub's list of closed PRs, and the one left open for them to review and merge. For a new project, that one holds the draft design and the first tasks. If its `main` already has commits, the setup itself is a PR that they merge first
   - the first tasks in order, each with its priority and what blocks it. Each step of the MVP is a `p1` task, small enough for one PR. The first is usually the LLD of the first feature, since design comes before code. Whatever can wait is `p3`, including parts for later. A task never has a higher priority than one that blocks it. For a new part, its first feature is a `p1` task too: say where it comes in the project's own list. If a task there already covers some of the part's work, list how that task changes
+  - every idea for the app in the interview and in the folder's documents, also in a document that's kept or moved. Go through each document again for this, instead of relying on memory. Each idea is named in a task, or listed under "Left out" with the reason. Don't fold a large idea into another one's task: it gets its own, which lists its known pieces and what they depend on
 - **Steps:** copy the title and the "Done when" line of every numbered section in `<skill>/steps/7-set-up-project.md`, or in `<skill>/steps/7-add-part.md` for a new part. Don't add, merge or reword steps. This is the only checklist in the plan.
 - **To clean up:** the temporary clone from step 3, with its path, if there is one. Otherwise "Nothing".
 
 ## Get it approved
 
-Show the whole plan in a message, not a summary of it. Before it, say in everyday words what the user most needs to look at: defaults they didn't choose, needs that nothing meets, existing files that change, what becomes public on GitHub, and that a throwaway PR fails on purpose, to show that GitHub blocks a change that breaks something. After it, ask whether they approve it.
+Show the whole plan in a message, not a summary of it. Before it, say in everyday words what the user most needs to look at: defaults they didn't choose, needs that nothing meets, ideas that are left out, existing files that change or are deleted, what becomes public on GitHub, and which PRs they'll see there: one that fails on purpose and is closed, to show that GitHub blocks a change that breaks something, and those that they review and merge, with what each holds. After it, ask whether they approve it.
 
 If they change something, show the changed sections in full and ask again. Go on only after a clear approval of the whole plan. Until then, create nothing, not even the plan's file.
 

@@ -80,13 +80,19 @@ It shows what it found, with one of three results:
 
 **Rejected:** recognizing a project by a file the skill left there. It would only show that the skill was used once, not what changed since, and it would turn away projects that have the process but weren't created by the skill.
 
-### The interview aims at the MVP
+### The setup aims at the MVP, and the stack at the long run
 
 The interview asks only what's needed to set up the smallest version worth using: what it does, its parts, and what it stores or connects to. Everything that can wait, including parts for later, becomes a task in the project's task list.
 
 **Why:** a new project knows little about its later needs, and a small setup is quicker to finish and review. The task list keeps the rest from being forgotten.
 
 **Rejected:** a deep interview that settles the whole design first. It takes long, and a design is easier to discuss in the draft HLD.
+
+The stack is the exception. The interview also asks what the app may grow into, and each language, framework, build tool and database is weighed against that as well as the MVP. The reasons go in the plan and in each part's decision record. Nothing is added that only a later feature needs.
+
+**Why:** a feature can be added later, but replacing a framework or a database means rewriting what was built on it.
+
+**Rejected:** choosing the stack for the MVP alone. An app that starts behind a login would get a framework that runs only in the browser, even if public pages that must be found in search are the larger idea.
 
 ### The setup ends with a next step
 
@@ -185,6 +191,14 @@ Reminders that block nothing stay in the agent's own tool.
 - Hooks in Claude Code. They cover only commits made through it.
 - Husky. It ties every project to npm.
 - Lefthook or pre-commit. They fit any stack, but add a tool for something git already does.
+
+### Projects don't depend on an editor
+
+The skill adds no file that only one editor or IDE reads. An agent's rules go in `AGENTS.md`, and the checks that block are git hooks and CI. If a new project's folder already has rules for one editor, such as `.cursorrules`, the plan says which move to `AGENTS.md`, and the original is deleted only if the user approves that. The files for Claude Code (`CLAUDE.md` and `.claude/`) belong to the agent, which runs next to any editor.
+
+**Why:** the user can change editors, or use several, without the project behaving differently. Rules in two places also drift apart, and could contradict the process.
+
+**Rejected:** keeping a copy of the rules for each editor. Every change would have to be made in all of them.
 
 ### In a new repo, the setup goes straight to `main`, and everything after it through a PR
 

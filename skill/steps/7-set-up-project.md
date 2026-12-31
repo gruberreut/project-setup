@@ -36,6 +36,7 @@ git branch --force main origin/main   # commits that were never pushed stay on t
 3. Go through the files listed as skipped. The plan says which are kept and which are extended. To extend one, read it and the skill's version in `<skill>/project-files/`, then add what's missing without removing what the project wrote.
    - **`CLAUDE.md` is a real file:** keep its rules, and add the line `@AGENTS.md` and the skill's "Claude Code" section if they're missing.
    - **`CLAUDE.md` is a link to `AGENTS.md`,** or the reverse: keep the link. Extend the real file from the skill's `AGENTS.md`, and add the "Claude Code" section to it, without the line `@AGENTS.md`.
+4. **Rules for one editor,** if the plan deletes such files: first add the rules it keeps to `AGENTS.md`, then delete exactly the files it names.
 
 ### Write the project's own files
 
@@ -62,6 +63,7 @@ Write these before running any copied script. An existing one is extended.
 For each part, in its folder:
 
 - **`AGENTS.md`**: what the part does and what it leaves to others; its commands (install, run, `check-fast.sh`, `check-all.sh`); where to look before a change (`ARCHITECTURE.md`, `guidelines/CONVENTIONS.md`, `decisions/`); and only those rules that an agent would otherwise get wrong.
+  - If people see something of the part, one of the rules is to keep business logic separate from display components, unless the plan says otherwise: logic goes in files of its own that never import display code, and display components call it instead of holding it. Once there are several files of each, they go in separate folders.
 - **`CLAUDE.md`**: the heading `# CLAUDE.md`, an empty line, then `@AGENTS.md`.
 - **`ARCHITECTURE.md`**: from `documentation/templates/architecture.md`. Describe what this setup creates, not plans. Leave out the sentence about `documentation/ARCHITECTURE.md` if there's no such file.
 - **`guidelines/CONVENTIONS.md`**: the few conventions that the stack's tools don't check, such as where tests go and how files are named.
@@ -399,6 +401,7 @@ Follow `tasks/README.md` § Rules and `documentation/templates/task-section.md`.
 - **The MVP becomes `p1` tasks in the plan's order,** each small enough for one PR. The first is usually the LLD of the first feature, in the category `tech`. It also settles the HLD's open questions and gets the user's approval of the HLD. A later feature that this LLD doesn't cover starts with extending it.
 - **A task that needs another one** has a line `**Blocked by:** § N`, and right after it a line that says why.
 - **What can wait is `p3`.** For a part that comes later, the task is to add it with `/project-setup add <the part>`. Don't use `p2` for it: a `p2` technical task would be listed before the MVP's first feature.
+- **A large idea's task** keeps the known pieces and dependencies that the plan lists, and starts with writing its HLD.
 - **A need that the plan lists as unmet** becomes a `p3` task too, since the plan may be deleted.
 - **Task files that the project already has** got their format in step 1. Now make the other changes that the plan lists.
 

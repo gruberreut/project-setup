@@ -15,11 +15,32 @@ Then, on the open PR's branch, run `node scripts/tasks/task-index.mjs`, and note
 
 In one message:
 
-- The link to the open PR, and in a line or two what it holds.
+- The link to the open PR, in a line or two what it holds, and why it's a PR: every change after the setup reaches `main` through one that the user reviews. For a new project, add that merging it doesn't approve the design, which stays a draft until the first task settles it.
+- That the closed PR in GitHub's list, "Don't merge: shows that failing checks block a merge", was the test of the checks, and needs nothing.
 - Anything the user should know that isn't in the PR, such as a need the plan lists as unmet.
+- How to see the app running, as in "Show how to run it" below.
 - One question: should the saved plan, `project-setup-plan.md`, be deleted? It isn't in git, and nothing uses it from now on. If they keep it, it counts as finished.
 
 Don't add the next steps yet. Wait for the answer, and delete the file only on a clear yes.
+
+### Show how to run it
+
+Say in a line what runs so far. Then give the commands to copy into a terminal, starting with `cd` to the project's folder, the address to open, what the user should see there, and how to stop it. For example:
+
+> The web app runs, but only shows its name. The features start with the tasks. To see it, run this in your terminal:
+>
+> ```bash
+> cd <the project's folder>
+> npm run dev --workspace apps/web
+> ```
+>
+> Then open http://localhost:5173. You should see the app's name. Press Ctrl+C to stop it. If you'd rather have me start it, just ask.
+
+- **Give only what you ran:** take the command from the README, and the address from what the command printed. If you didn't run it in this session, run it now, check the answer, and stop it.
+- **Several parts that run:** each gets its own command, in the order they must be started, and its own terminal if it keeps running. For an API, give a request to send and the answer to expect.
+- **A part that doesn't run,** such as a library: give the command for its tests instead.
+- **For a new part,** give that part's command, and those of the parts it needs.
+- **If the user asks you to start it,** do that in the background, give the address, and leave it running until they say they're done. Then stop it. The question about the plan still needs its answer.
 
 ## 3. Send the closing message
 
