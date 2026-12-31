@@ -51,12 +51,14 @@ It comes last, so that nothing follows the two ways to go on. Adapt it to the pr
 > To go on:
 >
 > 1. Review and merge the PR: <link>
-> 2. After the merge, bring this folder up to date, because it's still on the PR's branch. Open a terminal in this folder and run `git switch main`, then `git pull`.
-> 3. Then open a new session in this folder, so that the project's agent guide is loaded, and do one of these:
+> 2. After the merge, open a new session in this folder, so that the project's agent guide is loaded, and type `/finish-pr`. It switches this folder from the PR's branch to an up-to-date `main`, deletes the merged branch, and says when it's time to review the agent's rules and checks. Do the same after every PR that you merge.
+> 3. Then do one of these:
 >    - **Start building:** ask "what's next?". The first task will be <the task in words> (§ <N>).
 >    - **Add ideas:** list whatever comes to mind, in any order. The agent turns them into tasks.
 
 For a new part whose own first task isn't the one listed first, name it too: the user can ask for it directly.
+
+If the project has no `.claude/skills/finish-pr/`, give `git switch main` and `git pull` in step 2 instead, to run in a terminal in this folder.
 
 If no task is ready to start, say that instead of naming one, and put "Add ideas" first.
 

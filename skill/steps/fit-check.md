@@ -23,9 +23,9 @@ GIT_TERMINAL_PROMPT=0 git ls-remote origin refs/heads/main    # must start with 
 If the remote isn't named `origin`, use its name.
 
 - **There are uncommitted changes:** the user commits them or puts them aside.
-- **The commits differ:** the folder is on another branch, is behind `main`, or has commits that weren't pushed. Say which.
+- **The commits differ:** the folder is on another branch, is behind `main`, or has commits that weren't pushed. Say which. If it's on the branch of a merged PR and the project has `.claude/skills/finish-pr/`, `/finish-pr` fixes that.
 - **GitHub can't be reached:** say what failed.
-- **The PR that sets up the process or adds the first tasks is still open** (`gh pr list --repo <repo> --state open`): the user merges it first.
+- **The PR that sets up the process or adds the first tasks is still open** (`gh pr list --repo <repo> --state open`): the user merges it first, then types `/finish-pr <number>` with that PR's number, if the project has that skill.
 
 None of these is a result. Say what to fix, and to type `/project-setup` again afterwards. Then stop.
 

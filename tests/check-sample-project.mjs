@@ -148,6 +148,7 @@ function checkHooks() {
   run("git", ["remote", "add", "origin", path.join(root, "remote")]);
   assert.match(run("git", ["push", "origin", "main"], { shouldFail: true }), /only through a PR/);
   run("git", ["push", "--quiet", "--no-verify", "origin", "main"]);
+  run("node", [".claude/skills/harness-review/is-review-due.mjs"]); // fails if it can't read the row or the history
 
   assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /RuleID: +github-pat[^]*found a secret/);
   // Settings that hide the key from Gitleaks unless the hook turns them off.

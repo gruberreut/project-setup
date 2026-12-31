@@ -81,8 +81,8 @@ It never comments on the clone's branch or uncommitted changes.
 **The closing message** comes last, after the user chose whether to delete the saved plan, so nothing follows the two ways to go on:
 
 1. Review and merge the open PR.
-2. Switch the folder to `main` and update it, since it's still on the PR's branch.
-3. Then, in a new session, so the project's agent guide is loaded, do one of two things:
+2. After the merge, open a new session in the folder, so the project's agent guide is loaded, and type `/finish-pr`. It switches the folder from the PR's branch to an up-to-date `main`, deletes the merged branch, and says when a harness review is due. The message explains this in a sentence, and says to type it after each later merge too. If an existing project has no such skill, the message gives `git switch main` and `git pull` instead.
+3. Then do one of two things:
    - **Start building:** ask "what's next?". The message names the task this will give.
    - **Add ideas:** list whatever comes to mind, in any order. The agent turns them into tasks, following `tasks/README.md`.
 
@@ -313,10 +313,33 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 - **The setup's push to an empty `main`** uses `--no-verify`, and so does the push of any fix its first CI run needs. This ends when the rules on `main` are turned on. The only other exception is the throwaway PR, whose mistakes the hooks would stop.
 - **Branch names and task updates are checked only by the hook.** They keep things tidy but don't protect the code.
 
-**Two reminders stay in Claude Code,** and block nothing. They use Node, so projects don't need `jq`.
+**Three reminders stay in Claude Code,** and block nothing. They use Node, so projects don't need `jq`.
 
 - **`.claude/hooks/remind-at-commit.mjs`** reminds the agent about task files and feedback when it commits.
 - **`.claude/hooks/notice-git-hooks-are-off.mjs`** runs when a session starts. If git doesn't use `.githooks/`, as in a new clone, it tells the agent to run `scripts/setup.sh` before the first commit, and to tell the user if the script refuses. Claude Code runs it only in a session that starts in the project's top folder.
+- **`.claude/skills/harness-review/is-review-due.mjs`** runs when a session starts too, and tells the user when a harness review is due.
+
+### When a harness review is due
+
+`is-review-due.mjs` is the only place that decides this. It's next to `context-size.md`, the file it reads, and never asks GitHub. `/finish-pr` runs it after cleaning up a merged PR, and after updating `main` when it's typed there without a number. The settings file runs it with `--session-start` when a session starts, is resumed or is cleared, but not when a long conversation is summarized.
+
+| Result | `/finish-pr` | Start of a session |
+|---|---|---|
+| **Due** | The script prints one line with the reason, which ends the report | The user sees the same line, with the command to type |
+| **Not due** | Nothing is printed, and the report doesn't mention it | Nothing |
+| **The review's PR isn't on `origin/main`** | The script fails and names the PR. The skill asks GitHub for its state: if it's open, the review is in progress and the report doesn't mention it. Otherwise, the report says that the row can't be used | Nothing |
+| **Can't tell** | The script fails with the reason, which goes in the report | Nothing |
+
+- **The last review** is the last row of `context-size.md` whose "After" is `baseline` or `review PR #N`. The file is read from the working folder, so an old branch can still show an older review.
+- **Due** means that 10 or more PRs were merged since then, or that a month has passed since the row's date. A month ends on the same day of the next month, or on the first day of the month after if there's no such day: 31 January gives 1 March.
+- **A merged PR** is a commit on `origin/main` whose subject ends in `(#N)` or starts with `Merge pull request #N`. Only the first parent of each merge is followed, so the commits inside a merged branch aren't counted. Direct pushes don't count.
+- **The count starts** after the commit of the review's PR. For `baseline`, it covers the commits dated after the row's date, so PRs merged on the day of the setup don't count.
+- **It can't tell** when there's no usable row, no `origin/main`, or only part of the history, as in a shallow clone.
+- **What it misses:** a PR merged with GitHub's rebase option leaves no mark, and neither does one whose number was removed from the subject. A direct push whose subject ends in `(#N)` counts as a PR. `origin/main` is as last fetched, so the reminder can come late. New projects allow only squash merges through PRs, so there, only an edited subject can cause a wrong count.
+- **At the start of a session, the line goes to the user, not to the agent,** through the hook's `systemMessage`. The agent might forget to pass it on, or start the review instead of the user's task. The notice about git hooks goes to the agent, since the agent acts on it, so both can appear in one session. The line comes back in each new session until the review's PR is merged.
+- **It never disturbs a session.** The command in the settings file drops errors and always succeeds, also without Node or with an old one. The notice about git hooks already reports an old Node.
+
+An existing project that gets a new part doesn't need the reminder, so the fit check doesn't list it as a gap. The harness review's comparison shows it as a difference, like any later improvement.
 
 ## CI and GitHub settings
 
@@ -391,10 +414,11 @@ Paths on the left are in `starting-files/`.
 | `dot-claude/hooks/check-tasks.sh`, `check-branch-name.sh` | `.githooks/pre-push` | Merged, and read what's pushed from git |
 | `dot-claude/hooks/check-web-lint.sh`, `check-api-typecheck.sh` | `.githooks/pre-commit` | Replaced by the parts' `check-fast.sh` |
 | `dot-claude/hooks/remind-at-commit.sh`, `lib/runs-git.sh` | `.claude/hooks/remind-at-commit.mjs` | Merged and rewritten in Node |
-| `dot-claude/settings.json` | the same | Only the two reminders are left |
+| `dot-claude/settings.json` | the same | Only the reminders are left |
 | `documentation/templates/*` | the same | The decision record template refers to the settings file instead of naming parts. The LLD template's sections no longer assume a web app with a database |
 | New | `scripts/process-settings.mjs`, `check-ci-jobs.mjs`, `check-process.sh`, `list-changed-parts.mjs`, `setup.sh`, `scan-for-secrets.sh`, `install-gitleaks-for-ci.sh` | The `.mjs` scripts and `setup.sh` have tests. The sample project tests the scan |
 | New | `.claude/hooks/notice-git-hooks-are-off.mjs` | Tells the agent when git's hooks are off. Has a test |
+| New | `.claude/skills/harness-review/is-review-due.mjs` | Decides whether a harness review is due, for `/finish-pr` and the reminder. Has a test |
 | New | `scripts/require-node-version.mjs` | Imported by every script. Stops with a clear message when Node doesn't support `import.meta.main`, where today some scripts do nothing and report success |
 
 **Process decision records.** They're copied to `documentation/decisions/`, dated when the project is set up. Each is short, and gives reasons that hold in any project. Their numbers aren't preset: they take the next available ones, in this order, after any records the project already has. Shipped files therefore refer to a record by its title, never by its number:
@@ -423,10 +447,10 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 | `root-CLAUDE.md` | `CLAUDE.md` | The parts' guides. The line about hooks refers to `.githooks/` |
 | `tasks/README.md` | the same | The bug number. Nothing about the original archive. A rule for turning a list of ideas into tasks |
 | `guidelines/NAMING.md` | the same | General examples |
-| `guidelines/FINISHING_A_BRANCH.md` | the same | How to try the app, written for the project. Runs `check-all.sh` for the changed parts before the push |
+| `guidelines/FINISHING_A_BRANCH.md` | the same | How to try the app, written for the project. Runs `check-all.sh` for the changed parts before the push. Tells the user to type `/finish-pr` after the merge |
 | `dot-github/pull_request_template.md` | the same | None beyond wording |
 | `dot-github/workflows/pr-checks.yml` | the same | One job per part, written for its stack. The other jobs are copied, and so is the trigger |
-| `dot-claude/skills/finish-pr/` | the same | The step about required checks is removed, since the final job replaces it |
+| `dot-claude/skills/finish-pr/` | the same | The step about required checks is removed, since the final job replaces it. `is-review-due.mjs` decides whether a harness review is due |
 | `dot-claude/skills/learn-from-feedback/` | the same | The list of checks and guides. Asks whether an improvement would help any project, and opens an issue in the skill's repo if the user agrees |
 | `dot-claude/skills/harness-review/` | the same | The list of files. Compares the process files with the skill's current ones, if the skill is installed. `context-size.md` starts with one baseline row |
 
@@ -484,4 +508,5 @@ The two full throwaway projects from the HLD's "Verified by" follow, with the us
 - A setup continued after stopping in the middle of steps 2, 4 and 7 of the saved plan cleans up what's temporary and finishes.
 - With an older version installed, the skill offers the update. With no network, it goes on.
 - A private repo, a repo whose default branch isn't `main`, a new project in a repo where the user isn't an admin, and a project that uses Husky each stop the skill with an explanation and no changes.
+- In a project where a harness review is due, a new session shows the reminder once, and the agent does the task it was given.
 - An empty folder with an existing GitHub repo is cloned only after the user's OK, and a project without one gets a new repo.
