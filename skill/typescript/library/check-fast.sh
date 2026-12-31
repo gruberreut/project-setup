@@ -15,6 +15,9 @@ failed=0
 # From the root, because Prettier reads .prettierignore only from the folder it runs in.
 (cd ../.. && prettier --check "$part_folder") || failed=1
 eslint . --max-warnings 0 || failed=1
-tsc -p tsconfig.src.json || failed=1
+if ! tsc -p tsconfig.src.json; then
+  failed=1
+  echo "If TypeScript can't find a name such as console, fetch or process, read the comment in this library's tsconfig.src.json before you change any settings." >&2
+fi
 tsc -p tsconfig.test.json || failed=1
 exit "$failed"

@@ -67,12 +67,15 @@ const MISTAKES_IN_A_REACT_PART = [
   { what: "CSS", file: "src/mistake.css", text: "a {\n  colr: red;\n}\n", caughtBy: /property-no-unknown/ },
   { what: "the build", file: "index.html", text: '<script type="module" src="/src/gone.tsx"></script>\n', caughtBy: /gone\.tsx/, onlyInCheckAll: true },
 ];
+/** What a library's check-fast.sh adds when the type check of its code fails. */
+const LIBRARY_ADVICE = /If TypeScript can't find a name.*tsconfig\.src\.json/;
 const MISTAKES_IN_A_LIBRARY = [
+  { what: "a global that Node and browsers share", file: "src/mistake.ts", text: 'console.log("hello");\n', caughtBy: /src\/mistake\.ts.*TS2584.*'console'/ },
   { what: "a Node global", file: "src/mistake.ts", text: "export const platform = process.platform;\n", caughtBy: /src\/mistake\.ts.*TS2591.*'process'/ },
   { what: "a Node import", file: "src/mistake.ts", text: 'export { readFileSync } from "node:fs";\n', caughtBy: /src\/mistake\.ts.*TS2591.*'node:fs'/ },
   { what: "a Node import without its prefix", file: "src/mistake.ts", text: 'export { readFileSync } from "fs";\n', caughtBy: /src\/mistake\.ts.*TS2591.*'fs'/ },
   { what: "a browser global", file: "src/mistake.ts", text: "export const title = () => document.title;\n", caughtBy: /src\/mistake\.ts.*TS2584.*'document'/ },
-];
+].map((mistake) => ({ ...mistake, advice: LIBRARY_ADVICE }));
 
 const root = mkdtempSync(path.join(tmpdir(), "sample-project-"));
 const project = path.join(root, "project");
@@ -110,8 +113,9 @@ async function runPartCheck({ folder }, command) {
 async function checkPart(part, mistakes) {
   const { passed, output } = await runPartCheck(part, "check-all.sh");
   assert.ok(passed, `${part.folder}/check-all.sh failed:\n${output}`);
+  assert.doesNotMatch(output, LIBRARY_ADVICE);
 
-  for (const { what, file, text, caughtBy, onlyInCheckAll } of mistakes) {
+  for (const { what, file, text, caughtBy, advice, onlyInCheckAll } of mistakes) {
     const target = at(`${part.folder}/${file}`);
     const original = existsSync(target) ? readFileSync(target, "utf8") : null;
     writeFileSync(target, text);
@@ -119,6 +123,7 @@ async function checkPart(part, mistakes) {
     const { passed, output } = await runPartCheck(part, onlyInCheckAll ? "check-all.sh" : "check-fast.sh");
     assert.ok(!passed, `${part.folder}: the mistake in ${what} wasn't caught`);
     assert.match(stripVTControlCharacters(output), caughtBy, `${part.folder}: the mistake in ${what}`);
+    if (advice) assert.match(output, advice, `${part.folder}: the advice for the mistake in ${what}`);
     if (original === null) rmSync(target);
     else writeFileSync(target, original);
   }
@@ -173,6 +178,10 @@ async function checkParts() {
   // A library's tests may use Node, and its code still may not.
   const library = PARTS.find(({ kind }) => kind === "library");
   writeFileSync(at(`${library.folder}/src/usesNode.test.ts`), `import { existsSync } from "node:fs";\n${TEST_IMPORT}test("runs in Node", () => expect(existsSync(process.cwd())).toBe(true));\n`);
+
+  // The declaration that the library's configuration gives as an example has to pass its checks.
+  const [, declaration] = readFileSync(at(`${library.folder}/tsconfig.src.json`), "utf8").match(/^ *\/\/ +(declare const .*)$/m);
+  writeFileSync(at(`${library.folder}/src/sayHello.ts`), `${declaration}\n\nexport function sayHello() {\n  console.log("hello");\n}\n`);
 
   // A copy next to the web part uses the same packages, so both lists of mistakes run at once.
   const webPart = PARTS.find(({ kind }) => kind === "react-vite");
