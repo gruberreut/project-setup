@@ -44,6 +44,8 @@ Nothing
   - for each file that will be deleted, whether its current content can be restored from git after the setup: it's in a commit on GitHub's `main`, or in a local commit while GitHub's `main` has none. A local commit that was never pushed doesn't count otherwise, since the setup's PR is squashed and its branch deleted. If it can't be restored, say that deleting it can't be undone, and offer to copy it first to a folder outside the project. The plan names that folder if the user wants the copy
   - the lines for `.gitleaksignore`, from step 5
   - the gaps to fill, from the fit check, and the optional ones the user declined
+  - for each approved design that gets a "Decision records" line: the exact line. Read the whole design, and apply the test for designs in § Decision Records of `<skill>/project-files/AGENTS.template.md`. Look for existing records first (`git ls-files | grep decisions/`). List each missing record, with its decision and folder, under "Choices", and write `<new>` for its number in the line. Next to the line, name the design's other decisions, which stay in the design, so that the user can check both groups. If you can't tell whether a decision reaches beyond its design, ask. Nothing else in the design changes, and it stays approved
+  - if a design gets that line, or `scripts/check-design-docs.mjs` is added or replaced: that script and its test as added or replaced, and `documentation/templates/hld.md`, `documentation/templates/lld.md` and the root agent guide as extended. Without them, the next design would start without the line, and nothing would report it
 - **GitHub:**
   - the settings and rules that will be changed. `7-set-up-project.md` or `7-add-part.md` says which
   - every PR that the user will see on GitHub, in order, with what it holds and what they do with it: the throwaway PR, which is closed and stays in GitHub's list of closed PRs, and the one left open for them to review and merge. For a new project, that one holds the draft design and the first tasks. If its `main` already has commits, the setup itself is a PR that they merge first
@@ -54,7 +56,7 @@ Nothing
 
 ## Get it approved
 
-Show the whole plan in a message, not a summary of it. Before it, say in everyday words what the user most needs to look at: choices they didn't make themselves, needs that nothing meets, ideas that are left out, existing files that change or are deleted, and which of those can't be restored from git, what becomes public on GitHub, and which PRs they'll see there: one that fails on purpose and is closed, to show that GitHub blocks a change that breaks something, and those that they review and merge, with what each holds. After it, ask whether they approve it.
+Show the whole plan in a message, not a summary of it. Before it, say in everyday words what the user most needs to look at: choices they didn't make themselves, needs that nothing meets, ideas that are left out, what the plan says about designs they already approved, existing files that change or are deleted, and which of those can't be restored from git, what becomes public on GitHub, and which PRs they'll see there: one that fails on purpose and is closed, to show that GitHub blocks a change that breaks something, and those that they review and merge, with what each holds. After it, ask whether they approve it.
 
 If they change something, show the changed sections in full and ask again. Go on only after a clear approval of the whole plan. Until then, create nothing, not even the plan's file.
 

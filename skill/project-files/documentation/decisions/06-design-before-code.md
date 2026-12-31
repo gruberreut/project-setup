@@ -19,6 +19,7 @@ An agent builds quickly, so a wrong direction or a detail nobody discussed turns
 - **HLD** (`hld.md`): decisions, flow, and which pieces of the app are reused, extended or added.
 - **LLD** (`lld.md`): interfaces, data, storage and what users see.
 - Each has a status, which becomes `approved` only when the user says so. Code waits for the LLD's approval.
+- An approved design names the decision records that later features have to follow, or says why there are none. Later work reads the records, not every earlier design.
 - A design doc and its task link to each other, so neither is forgotten.
 
 ## Consequences

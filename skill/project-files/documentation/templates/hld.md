@@ -4,9 +4,12 @@ Tracked in: § <N>
 
 Status: draft
 
-<!-- Copy to `documentation/techDesign/<topic>/hld.md`. Keep the two lines above in this exact form.
+Decision records: open
+
+<!-- Copy to `documentation/techDesign/<topic>/hld.md`. Keep the three lines above in this exact form.
 "Tracked in" lists the task sections in `tasks/` that build this design, separated by commas (`§ N, § M`): the numbers alone, since a section's file is renamed and moved. Add one when a later section takes on part of the design.
-"Status" is `draft` or `approved`. The status becomes `approved` only when the user approves the design. Anything more goes in a paragraph below them.
+"Status" is `draft` or `approved`. The status becomes `approved` only when the user approves the design. Anything more goes in a paragraph below the three lines.
+"Decision records" stays `open` in a draft. An approved design lists the records of its decisions that a later feature has to follow, including records written before the design: `0016, 0017`, the numbers alone, since a record can move to another folder. Without any, it says `none — <reason>`. Where the design describes such a decision, it links to the record. How to settle the line: `AGENTS.md` § Decision Records.
 An HLD settles direction: decisions, flow, and which pieces of the app are reused, extended or added. Signatures and storage structures belong in the LLD. Add or drop the sections in the middle to fit the design; keep "Verified by" last. Delete these comments. -->
 
 ## Context

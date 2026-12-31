@@ -192,7 +192,7 @@ For a TypeScript part with a preset, for example: two spaces before a `=` (Prett
 
 ### The process checks
 
-Make one mistake for each: name a missing file in backticks in `AGENTS.md`, delete the "Status" line of a decision record, add `tasks/tech/mistake.md`, add `documentation/techDesign/mistake/hld.md` with only a heading, and remove a part's name from `needs` in the workflow. `scripts/check-process.sh` must report all five.
+Make one mistake for each: name a missing file in backticks in `AGENTS.md`, delete the "Status" line of a decision record, add `tasks/tech/mistake.md`, add `documentation/techDesign/mistake/hld.md` with only a heading on line 1 and `Status: approved` on line 5, and remove a part's name from `needs` in the workflow. `scripts/check-process.sh` must report all five, and for the design both the "Tracked in" and the "Decision records" line.
 
 The reminder in `.claude/hooks/` isn't part of this step, since it blocks nothing.
 
@@ -399,7 +399,7 @@ Start from an up-to-date `main`: `git switch -c docs/mvp-design`.
 
 Follow `tasks/README.md` § Rules and `documentation/templates/task-section.md`. Take each number from `scripts/next-number.sh section`, and save the file before asking for the next one.
 
-- **The MVP becomes `p1` tasks in the plan's order,** each small enough for one PR. The first is usually the LLD of the first feature, in the category `tech`. It also settles the HLD's open questions and gets the user's approval of the HLD. A later feature that this LLD doesn't cover starts with extending it.
+- **The MVP becomes `p1` tasks in the plan's order,** each small enough for one PR. The first is usually the LLD of the first feature, in the category `tech`. It also settles the HLD's open questions and its "Decision records" line, and gets the user's approval of the HLD, with an item for each. A later feature that this LLD doesn't cover starts with extending it.
 - **A task that needs another one** has a line `**Blocked by:** § N`, and right after it a line that says why.
 - **What can wait is `p3`.** For a part that comes later, the task is to add it with `/project-setup add <the part>`. Don't use `p2` for it: a `p2` technical task would be listed before the MVP's first feature.
 - **A large idea's task** keeps the known pieces and dependencies that the plan lists, and starts with writing its HLD.
@@ -412,6 +412,7 @@ Copy `documentation/templates/hld.md` to `documentation/techDesign/mvp/hld.md`, 
 
 - "Tracked in" lists the MVP's tasks, and each of those links to the HLD.
 - "Status" stays `draft`. Only the user approves it.
+- "Decision records" stays `open`, even if the setup already wrote some of them. The first task settles it.
 - "Out of scope" lists what can wait, with each task's number, and every idea under the plan's "Left out" as not planned, with the reason: the plan may be deleted.
 - What nobody decided yet goes in "Open questions". Don't decide it here.
 

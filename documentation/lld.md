@@ -167,10 +167,14 @@ A final job can wait only for jobs in its own workflow, which is why split workf
 
 - **Required for a new part:** the settings file with the scripts that read it, the git hooks, the secret scan, the final CI job, and rules on `main` that require a PR, exactly the check `all-checks-passed`, and no approval. Each existing part also needs its two commands and a CI job with its name, because the hooks and the CI job check cover every part. If the user declines one, the skill stops. A process check or CI run that fails only because one of these is missing counts as that gap, not as a failure. If it reports anything else too, the project doesn't fit.
 - **Optional:** the process decision records, or an existing part without its own guide or architecture page. If a guide names the missing file and `check-doc-paths.mjs` fails because of that, it's required.
+- **Approved designs without the "Decision records" line** (see "The opening lines of a design"): required if the plan adds or replaces `check-design-docs.mjs`, or if the project's own check already asks for the line, since the checks fail without it. Otherwise it's optional, and a project that declines it keeps its check and its designs as they are.
 
 **Fits**, if nothing is missing.
 
 - **The current task check** is run from the skill's folder by `check-task-files.mjs`, a small script that uses the project's own bug number. It catches task files in an older format, such as many finished tasks in one archive file, before the plan replaces the project's scripts. The skill names the files to convert first.
+- **Designs without the line are found by reading them,** with one command in `fit-check.md` that prints each design's status and its "Decision records" line. An approved design has the gap unless its line 7 has one of the two valid forms. The project's own check can be an older version that passes without it, and the skill's can't run in a project without a settings file.
+- **The user confirms what each line will say.** The fit check only names the designs. The agent then reads each one, and the plan gives its exact line, any record to write first, and the decisions that stay in the design, for the user to approve or correct. If the agent can't tell whether a decision reaches beyond its design, it asks. The design stays approved, since nothing else in it changes.
+- **The line comes with what keeps it in use:** a plan that fills this gap, or that adds or replaces the check, also brings the current check with its test, the line in both design templates, and the agent guide's rules about it. Otherwise the next design would start without the line.
 - **`unknown` is never a yes.** The agent shows what it found and asks. It also asks about anything a script can't judge, such as whether open GitHub issues are a second task system.
 - **A gap in the rules on `main` needs an admin.** If the user isn't one, the skill shows the result and stops before the interview. If the rules are right, it goes on, as long as the user can push to the repo. GitHub doesn't show the older kind of rule in full to others, so what it leaves out is unknown.
 - **A temporary problem isn't a result.** With uncommitted changes, an out-of-date `main`, a setup PR that's still open or no network, the skill says what to fix and stops.
@@ -281,6 +285,33 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 
 `scripts/process-settings.mjs` reads and checks the file for all the other scripts. It stops with a message that names the entry when the file is missing or isn't valid JSON, a key is unknown, a folder or a file doesn't exist, a name or folder is used twice, a reason is missing, `bugTaskNumber` isn't 0 or a higher whole number, or a part has a reserved name (`process`, `process-checks`, `secret-scan`, `all-checks-passed`). Part names are lowercase words joined by hyphens.
 
+## The opening lines of a design
+
+Every HLD and LLD in `documentation/techDesign/` opens with three lines after its title, on lines 3, 5 and 7. A new one says `Status: draft` and `Decision records: open`. For example, after the user approved it:
+
+```
+Tracked in: § 4, § 5
+
+Status: approved
+
+Decision records: 0016, 0017
+```
+
+**"Decision records"** lists the records of the decisions in this design that a later feature has to follow, including any written before the design, such as during the setup. It takes one of three forms:
+
+| Form | Meaning |
+|---|---|
+| `Decision records: 0016, 0017` | The numbers alone, since a record keeps its number when it moves to another folder. Where the design describes the decision, it links to the record |
+| `Decision records: none — <reason>` | Nothing here reaches beyond this design. The reason is required, and a hyphen works too, as in `Tasks: none — <reason>` |
+| `Decision records: open` | Not settled yet, as in the templates. Only a draft can say this |
+
+- **`check-design-docs.mjs` checks the line only in an approved design.** It fails if the line is missing, is `open`, has another form, or names a record that doesn't exist. The message gives both valid forms and names the agent guide's section. In a draft it ignores the line, so drafts from before the line still pass.
+- **Records are looked up in every decisions folder,** with the reader that the decision record scripts share. One number sequence covers `documentation/decisions/` and the parts' folders, so a number names one record. A replaced record still exists, so an old design that names it passes.
+- **The agent guide's test:** in a design, a decision gets a record if a later feature would have to follow it, and otherwise stays in the design. For a decision made outside a design, the test is whether there was a real alternative that someone could undo at a real cost without knowing the reason. The guide stays within its budget of 1,500 words.
+- **The approval:** when the agent asks the user to approve a design, its message lists the decisions that would get a record, in words, or says "none" with the reason. After the approval, it writes the records, then fills in the line and sets the status, all in the same commit. Until then nothing is recorded, because the decisions are still being discussed.
+- **The setup's draft HLD** says `open`. An item in the MVP's first task settles the line, along with the HLD's open questions and its approval.
+- **In the step that shows each check failing,** the design with a mistake is an approved one without the line, so the check must report that too.
+
 ## Commands and git hooks
 
 **Each part has two scripts,** which work from any folder:
@@ -387,12 +418,12 @@ Paths on the left are in `starting-files/`.
 | `scripts/next-number.sh` and its test | the same | Reads the bug number from the settings file, and skips it for other tasks |
 | `scripts/decisions/*` | the same | Reads parts from the settings file. The line about older decisions is removed |
 | `scripts/check-doc-paths.mjs` and its test | the same | Reads its folders and exceptions from the settings file. Checks `.githooks/` for section pointers |
-| `scripts/check-design-docs.mjs` and its test | the same | A project with no design docs yet passes; today the script crashes |
+| `scripts/check-design-docs.mjs` and its test | the same | A project with no design docs yet passes; today the script crashes. Checks the "Decision records" line of approved designs |
 | `dot-claude/hooks/check-tasks.sh`, `check-branch-name.sh` | `.githooks/pre-push` | Merged, and read what's pushed from git |
 | `dot-claude/hooks/check-web-lint.sh`, `check-api-typecheck.sh` | `.githooks/pre-commit` | Replaced by the parts' `check-fast.sh` |
 | `dot-claude/hooks/remind-at-commit.sh`, `lib/runs-git.sh` | `.claude/hooks/remind-at-commit.mjs` | Merged and rewritten in Node |
 | `dot-claude/settings.json` | the same | Only the two reminders are left |
-| `documentation/templates/*` | the same | The decision record template refers to the settings file instead of naming parts. The LLD template's sections no longer assume a web app with a database |
+| `documentation/templates/*` | the same | The decision record template refers to the settings file instead of naming parts. The LLD template's sections no longer assume a web app with a database. Both design templates have the "Decision records" line |
 | New | `scripts/process-settings.mjs`, `check-ci-jobs.mjs`, `check-process.sh`, `list-changed-parts.mjs`, `setup.sh`, `scan-for-secrets.sh`, `install-gitleaks-for-ci.sh` | The `.mjs` scripts and `setup.sh` have tests. The sample project tests the scan |
 | New | `.claude/hooks/notice-git-hooks-are-off.mjs` | Tells the agent when git's hooks are off. Has a test |
 | New | `scripts/require-node-version.mjs` | Imported by every script. Stops with a clear message when Node doesn't support `import.meta.main`, where today some scripts do nothing and report success |
@@ -419,7 +450,7 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 
 | From | To | Gaps and changes |
 |---|---|---|
-| `root-AGENTS.md` | `AGENTS.md` | The parts table, commands and project name. The naming rule about the original product is removed |
+| `root-AGENTS.md` | `AGENTS.md` | The parts table, commands and project name. The naming rule about the original product is removed. The rules about decision records cover the ones that a design needs |
 | `root-CLAUDE.md` | `CLAUDE.md` | The parts' guides. The line about hooks refers to `.githooks/` |
 | `tasks/README.md` | the same | The bug number. Nothing about the original archive. A rule for turning a list of ideas into tasks |
 | `guidelines/NAMING.md` | the same | General examples |
@@ -483,5 +514,7 @@ The two full throwaway projects from the HLD's "Verified by" follow, with the us
 - Everything in the HLD's "Verified by".
 - A setup continued after stopping in the middle of steps 2, 4 and 7 of the saved plan cleans up what's temporary and finishes.
 - With an older version installed, the skill offers the update. With no network, it goes on.
+- In a throwaway project, the MVP's HLD is taken to its approval, with a decision that reaches beyond the MVP. The agent proposes its record without being asked, and the approved HLD names it.
+- A part is added to a project whose approved design lacks the "Decision records" line, once with a check that the plan replaces and once with one that the project keeps. The fit check lists the design, and the plan gives its line.
 - A private repo, a repo whose default branch isn't `main`, a new project in a repo where the user isn't an admin, and a project that uses Husky each stop the skill with an explanation and no changes.
 - An empty folder with an existing GitHub repo is cloned only after the user's OK, and a project without one gets a new repo.
