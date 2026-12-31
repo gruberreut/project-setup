@@ -23,6 +23,7 @@ The tools are called through the part's two commands, which work from any folder
 
 - **Check the tool's current documentation and latest release,** not your memory. Check that the chosen versions support each other.
 - **Prefer the stable, mature tool:** long in use, actively maintained, and working with the other tools. A newer tool or major version must meet the same test.
+- **Choose for what the part may grow into,** not only for the MVP, but add nothing that only a later feature needs.
 - **Prefer what the stack already includes,** and fewer tools over more.
 - **In CI, use only GitHub's own actions** (`actions/*`), at a major version. Install any other tool at a fixed version and verify its checksum, as `<skill>/project-files/scripts/install-gitleaks-for-ci.sh` does. Such a script goes in the project's `scripts/`.
 - **List every need that no tool meets well,** with the reason. Never leave one out silently.

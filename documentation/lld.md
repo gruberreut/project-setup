@@ -74,6 +74,10 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 
 It never comments on the clone's branch or uncommitted changes.
 
+**The PRs are announced twice,** so that none is a surprise: before the plan's approval, and in the message with the open PR's link. The user hears which one fails on purpose and stays in GitHub's list as closed, and which they review and merge.
+
+**The message with the PR's link** also says how to see the app running: the commands to copy, the address, and what should appear. The agent gives only commands that it ran itself, and offers to start the app instead. The exception is an existing part that needs a database or secrets that the agent doesn't have: its documented command is given, marked as not tried. If the agent started the app and it's still running at the end, the closing message says so and how to stop it. The user's own terminal comes first, since that's how they'll run it every day, and an app that the agent starts may stop with its session.
+
 **The closing message** comes last, after the user chose whether to delete the saved plan, so nothing follows the two ways to go on:
 
 1. Review and merge the open PR.
@@ -101,6 +105,7 @@ Tools are installed only after the user agrees to the exact command. Logging in 
 
 - **No connection isn't a missing login.** `gh auth status` reports both as an invalid login, so the script asks GitHub directly and says which one it is. Either way, the setup can't go on yet.
 - **Git pushes with the CLI's login** when the CLI's git protocol is `https` and git's credential helper for `https://github.com` is the CLI's. Only then is the permission checked. GitHub doesn't list what a fine-grained token may do, so the script then says that it couldn't check, and the setup goes on.
+- **Git's missing name and email come from the GitHub account,** and the user confirms them. Without a public email there, the agent proposes GitHub's no-reply address, which still links the commits to the account.
 - **The fix is a Homebrew command** when Homebrew is installed. Otherwise it's the tool's official page, since the packages of many Linux systems are too old.
 
 A chosen stack may need more, or a newer Node. Step 5 checks that before the plan.
@@ -179,7 +184,7 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 | # | Topic | What it's used for |
 |---|---|---|
 | 1 | What the app does, and who it's for | The agent guide, the README and the HLD |
-| 2 | The MVP: the smallest version worth using, and what can wait | The HLD and the first tasks |
+| 2 | The MVP: the smallest version worth using, what can wait, and what the app may grow into | The HLD, the first tasks and the choice of stack |
 | 3 | How people use the MVP: web, phone, command line or other programs | The agent proposes only the parts the MVP needs, and the user confirms them |
 | 4 | What the MVP stores or connects to | Each part's needs, its tests and its CI job |
 | 5 | The stack of each part, one question per part | TypeScript is named as the default, with whether it fits and any widely used alternatives. For a web part in TypeScript, the same goes for its framework and build tool, with React and Vite as the default |
@@ -187,15 +192,18 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 | 7 | The project's name, and the name of its GitHub repo if there's none yet | Creating the repo, which is public |
 
 - **What can wait becomes a task.** That includes ideas mentioned in passing and parts for later: "a mobile app someday" becomes a low-priority task to add that part with the skill, and the HLD lists it as postponed.
+- **No idea gets lost.** The plan accounts for every idea in the interview and in the folder's documents: each is in a task, or listed as left out with the reason, and the user sees both before approving. Otherwise, a document that's kept can hold large ideas that nothing tracks. The HLD's "Out of scope" keeps the ones left out, since the plan may be deleted. For a new part, this covers only the interview and what the documents say about that part, and the ideas left out go in the task of its first feature.
 - **The MVP becomes `p1` tasks,** small enough for one PR each, with "Blocked by" where one needs another. The first is usually the LLD of the first feature, since design comes before code. What can wait is `p3`.
 - **If the project is past its MVP,** topic 2 asks about the next milestone.
-- **React with Vite fits an app that runs only in the browser,** such as one that people log in to. For public pages that must be found in search or load fast on the first visit, the agent proposes a framework that renders on the server, such as Next.js or React Router.
-- **The interview ends with a summary that the user confirms.** It lists everything that was chosen: what the app does, the MVP and what can wait, each part with its folder, language, framework and build tool, what it stores or connects to, and the names of the project and its repo. It marks each default that the user didn't choose themselves, such as React with Vite, so that none goes unnoticed. The user can change anything, and then gets the corrected summary. Nothing goes on without a clear yes, also when the user pastes the summary of an earlier run.
+- **Topic 2 also says how the code will be split:** business logic stays separate from display components, in files or folders depending on the app's size. It's information, not a question, and it's left out for an app that shows people nothing. The guide of each part with a display holds it as a rule, so that later sessions follow it too. There's no lint rule: it couldn't catch the likelier mistake, logic written inside a component.
+- **The stack is chosen for the long run,** while the parts and features are only the MVP's. The agent names the later need that decides a choice, and any likely one that would force a replacement. If a simpler choice would probably be outgrown, the user hears the trade-off and chooses. If they leave the choice to the agent, it takes the one it recommends for the long run, not the default. If the answer to topic 2 leaves out the long run, the agent asks about it once.
+- **React with Vite fits an app that runs only in the browser,** such as one that people log in to. For public pages that must be found in search or load fast on the first visit, now or in the long run, the agent proposes a framework that renders on the server, such as Next.js or React Router.
+- **The interview ends with a summary that the user confirms.** It lists everything that was chosen: what the app does, the MVP, what can wait and what the app may grow into, each part with its folder, language, framework and build tool, what it stores or connects to, and the names of the project and its repo. It marks each choice that the user didn't make themselves, whether a default or a recommendation, so that none goes unnoticed. The user can change anything, and then gets the corrected summary. Nothing goes on without a clear yes, also when the user pastes the summary of an earlier run.
 - **Smaller tools aren't asked about,** such as the linter or the test runner. The plan proposes them with reasons, and the user changes them there.
 - **Folders aren't asked about.** A part goes in `apps/<name>`, or `packages/<name>` for a library other parts use. This holds even for a single part, so adding a second never moves the first.
 - **Design details aren't asked about.** What's still unclear goes in the draft HLD's "Open questions".
 
-**When adding a part,** the questions are only about it: what it does, how it connects to the other parts, what it stores or connects to, its stack, and anything already decided. What the user typed after the command is only confirmed.
+**When adding a part,** the questions are only about it: what it does, how it connects to the other parts, what it stores or connects to, its stack, what it may grow into, and anything already decided. What the user typed after the command is only confirmed.
 
 **The word "part"** is explained in one sentence the first time the interview uses it.
 
@@ -206,8 +214,8 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 It holds, in this order:
 
 1. **The project:** what the app does, its parts, and the GitHub repo.
-2. **Choices:** the tool for each need with its reason, and the needs that don't apply, with why.
-3. **Files:** copied, written or changed. Each file that already exists is marked kept, extended, moved or replaced. Replaced is for an older version of a process script, and the user approves each one.
+2. **Choices:** the reason for each part's stack, including the long-run needs; the tool for each need with its reason; and the needs that don't apply, with why.
+3. **Files:** copied, written or changed. Each file that already exists is marked kept, extended, moved, replaced or deleted. Replaced is for an older version of a process script. Deleted is for an agent's rules for one editor, such as `.cursorrules`, in a new project, once the ones worth keeping are in `AGENTS.md`. If such a file couldn't be restored from git after the setup, the plan says so and offers a copy outside the project. A local commit that was never pushed isn't enough when GitHub's `main` already has commits, because the setup's PR is squashed. The user approves each one.
 4. **GitHub settings** and the first tasks.
 5. **Steps:** the checklist below, each with its "Done when" line.
 6. **To clean up:** anything temporary, noted before it's created and removed from the list once it's gone.

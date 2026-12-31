@@ -25,17 +25,19 @@ git branch --force main origin/main   # commits that were never pushed stay on t
 
 ### Copy the process files
 
-1. Move the existing files that the plan marks as moved, and update the links to them. The checks read every file in `tasks/` and `documentation/techDesign/`, so nothing in another format can stay there: give task files the format of `tasks/README.md` now, after the copying below, and move a design doc to `documentation/` until step 8, because its format needs a task's number. Where the plan combines a file with the GitHub repo's version, do that now: `git show origin/main:<file>` prints that version.
-2. Copy the rest:
+1. If the plan deletes files, do this before changing any file. If it names a folder for a copy, copy them there and check that the copies are identical. Then replace each link to one of them, such as an `AGENTS.md` that links to `.cursorrules`, with a real file that has the same content.
+2. Move the existing files that the plan marks as moved, and update the links to them. The checks read every file in `tasks/` and `documentation/techDesign/`, so nothing in another format can stay there: give task files the format of `tasks/README.md` now, after the copying below, and move a design doc to `documentation/` until step 8, because its format needs a task's number. Where the plan combines a file with the GitHub repo's version, do that now: `git show origin/main:<file>` prints that version.
+3. Copy the rest:
 
    ```bash
    node <skill>/scripts/copy-files.mjs .
    ```
 
    Add `--replace <path>` for each script that the plan marks as replaced. Never retype a file that this copies.
-3. Go through the files listed as skipped. The plan says which are kept and which are extended. To extend one, read it and the skill's version in `<skill>/project-files/`, then add what's missing without removing what the project wrote.
+4. Go through the files listed as skipped. The plan says which are kept and which are extended. To extend one, read it and the skill's version in `<skill>/project-files/`, then add what's missing without removing what the project wrote.
    - **`CLAUDE.md` is a real file:** keep its rules, and add the line `@AGENTS.md` and the skill's "Claude Code" section if they're missing.
    - **`CLAUDE.md` is a link to `AGENTS.md`,** or the reverse: keep the link. Extend the real file from the skill's `AGENTS.md`, and add the "Claude Code" section to it, without the line `@AGENTS.md`.
+5. **Other files with an agent's rules:** for those that stay, add the rules that the plan names to `AGENTS.md`, and make the changes it lists. For those that it deletes, first add the rules it keeps to `AGENTS.md`. Then delete exactly the files the plan names.
 
 ### Write the project's own files
 
@@ -62,6 +64,7 @@ Write these before running any copied script. An existing one is extended.
 For each part, in its folder:
 
 - **`AGENTS.md`**: what the part does and what it leaves to others; its commands (install, run, `check-fast.sh`, `check-all.sh`); where to look before a change (`ARCHITECTURE.md`, `guidelines/CONVENTIONS.md`, `decisions/`); and only those rules that an agent would otherwise get wrong.
+  - If people see something of the part, one of the rules is to keep business logic separate from display components, unless the plan says otherwise: logic goes in files of its own that never import display code, and display components call it instead of holding it. Once there are several files of each, they go in separate folders.
 - **`CLAUDE.md`**: the heading `# CLAUDE.md`, an empty line, then `@AGENTS.md`.
 - **`ARCHITECTURE.md`**: from `documentation/templates/architecture.md`. Describe what this setup creates, not plans. Leave out the sentence about `documentation/ARCHITECTURE.md` if there's no such file.
 - **`guidelines/CONVENTIONS.md`**: the few conventions that the stack's tools don't check, such as where tests go and how files are named.
@@ -399,6 +402,7 @@ Follow `tasks/README.md` § Rules and `documentation/templates/task-section.md`.
 - **The MVP becomes `p1` tasks in the plan's order,** each small enough for one PR. The first is usually the LLD of the first feature, in the category `tech`. It also settles the HLD's open questions and gets the user's approval of the HLD. A later feature that this LLD doesn't cover starts with extending it.
 - **A task that needs another one** has a line `**Blocked by:** § N`, and right after it a line that says why.
 - **What can wait is `p3`.** For a part that comes later, the task is to add it with `/project-setup add <the part>`. Don't use `p2` for it: a `p2` technical task would be listed before the MVP's first feature.
+- **A large idea's task** keeps the known pieces and dependencies that the plan lists, and starts with writing its HLD.
 - **A need that the plan lists as unmet** becomes a `p3` task too, since the plan may be deleted.
 - **Task files that the project already has** got their format in step 1. Now make the other changes that the plan lists.
 
@@ -408,7 +412,7 @@ Copy `documentation/templates/hld.md` to `documentation/techDesign/mvp/hld.md`, 
 
 - "Tracked in" lists the MVP's tasks, and each of those links to the HLD.
 - "Status" stays `draft`. Only the user approves it.
-- "Out of scope" lists what can wait, with each task's number.
+- "Out of scope" lists what can wait, with each task's number, and every idea under the plan's "Left out" as not planned, with the reason: the plan may be deleted.
 - What nobody decided yet goes in "Open questions". Don't decide it here.
 
 ### Check the order
