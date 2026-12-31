@@ -59,7 +59,7 @@ $active_hooks"
 fi
 
 if [ "$failed" -ne 0 ]; then
-  echo "The git hooks weren't turned on. Fix the above, then run scripts/setup.sh again." >&2
+  echo "The git hooks can't do their job until the above is fixed. Fix it, then run scripts/setup.sh again." >&2
   exit 1
 fi
 git config core.hooksPath .githooks || exit 1
