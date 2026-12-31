@@ -52,7 +52,7 @@ If `git.isInsideAnotherRepo` is `yes` and the folder isn't a repo itself, ask wh
 
 The folder has commits of its own when `git.isRepo` is `yes` and `git rev-parse --verify --quiet HEAD` finds one. In a folder that's only inside another repo, that command finds the outer repo's commit, which doesn't count. If it has some:
 
-- **On a branch other than `main`:** if there's a `main` here, or the connected repo has one on GitHub, ask the user to switch to it with `git switch main`, and stop. If there's none, the plan renames the branch to `main`.
+- **On a branch other than `main`:** if there's a `main` here, or the connected repo has one on GitHub, ask the user to switch to it with `git switch main`, and stop. If the branch's PR was merged and the project has `.claude/skills/finish-pr/`, name `/finish-pr` instead, which also updates `main`. If there's no `main` in either place, the plan renames the branch to `main`.
 - **Connected to a repo that has commits:** check that the folder has the latest `main`:
 
   ```bash

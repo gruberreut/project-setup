@@ -10,6 +10,16 @@
             "statusMessage": "Checking whether the git hooks are on..."
           }
         ]
+      },
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/skills/harness-review/is-review-due.mjs\" --session-start 2>/dev/null || true",
+            "statusMessage": "Checking whether a harness review is due..."
+          }
+        ]
       }
     ],
     "PreToolUse": [

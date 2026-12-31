@@ -1,6 +1,6 @@
 ---
 name: harness-review
-description: Review this repo's agent harness — the rule files (the root and the parts' AGENTS.md and CLAUDE.md files), the user's project memory, skills, guidelines/ and decision records, and the sensors that enforce them (lint, hooks, CI, tests, the GitHub ruleset) — and list recommended changes for the user to decide on: move rules into automatic checks, shrink, merge, fix or drop them. Changes nothing itself. Use when the user types /harness-review, asks for a harness review, or /finish-pr says one is due.
+description: Review this repo's agent harness — the rule files (the root and the parts' AGENTS.md and CLAUDE.md files), the user's project memory, skills, guidelines/ and decision records, and the sensors that enforce them (lint, hooks, CI, tests, the GitHub ruleset) — and list recommended changes for the user to decide on: move rules into automatic checks, shrink, merge, fix or drop them. Changes nothing itself. Use when the user types /harness-review or asks for a harness review. /finish-pr and a message at the start of a session say when one is due.
 ---
 
 # Harness review

@@ -1,6 +1,6 @@
 ---
 name: finish-pr
-description: Clean up after a merged PR (back to a clean, up-to-date main, branch deleted), or audit an open PR for merge readiness, without ever merging. Use when the user types /finish-pr or asks to check, wrap up or clean up after a branch or PR.
+description: Clean up after a merged PR (back to a clean, up-to-date main, branch deleted), or audit an open PR for merge readiness, without ever merging. On main without a PR number, bring main up to date. Use when the user types /finish-pr or asks to check, wrap up or clean up after a branch or PR.
 argument-hint: "[pr-number]"
 ---
 
@@ -13,9 +13,10 @@ This skill checks an open PR, or cleans up after a merged one. **Never merge a P
 ## 1. Find the PR
 
 - If a PR number was given: `gh pr view <number> --json number,state,title,body,headRefName,url`
-- Otherwise: `gh pr view --json number,state,title,body,headRefName,url` (the PR for the current branch)
+- On another branch than `main`: `gh pr view --json number,state,title,body,headRefName,url` (the PR for the current branch)
+- On `main` without a number, there's no PR to look up: the user may have merged one on GitHub. Run `git pull --ff-only`, then follow "MERGED — clean up" below from "Finish by running" on, and stop. If `git branch` lists other branches, name them in the report, and say that `/finish-pr <number>` cleans up one whose PR was merged.
 
-If a number was given and no PR is found, say so and stop. If none was given and the current branch is `main`, say there is no branch to finish and stop. If none was given and the current branch has no PR, say so and stop. Otherwise branch on `state`.
+If a number was given and no PR is found, say so and stop. If none was given and the current branch has no PR, say so and stop. Otherwise branch on `state`.
 
 ## 2. OPEN — audit for merge readiness
 
@@ -41,7 +42,12 @@ For the PR's `headRefName`: `git checkout main`, `git pull --ff-only`, then dele
 
 Finish by running `git status -sb` and confirm it shows `## main...origin/main` with no ahead/behind count and no changes. Report anything else as not clean.
 
-Then check whether a harness review is due, from the last review row of `.claude/skills/harness-review/context-size.md` (the last one whose "After" is `baseline` or `review PR #N`). It's due when that row's date is a month or more ago, or when 10 or more PRs have merged since. For a `baseline` row (no review yet), count the PRs merged after its date: `gh pr list --state merged --search "merged:><date>" --limit 100 --json number --jq length`. Otherwise, count the ones merged after the review PR it names (`gh pr list --state merged --search "merged:>$(gh pr view <N> --json mergedAt --jq .mergedAt)" --limit 100 --json number --jq length`, with `<N>` from "review PR #N"; the review's own PR and the PRs merged before it don't count). If that review PR isn't merged yet, the review is still in progress: it isn't due. If the lookup fails or returns nothing (a wrong number, or the PR was closed unmerged), say so in the report instead of treating it as not due. If it's due, end the report with "Harness review due: run `/harness-review`" and the reason. If it isn't due, don't mention the harness review at all: no count, no "not due yet", no forecast.
+Then run `node .claude/skills/harness-review/is-review-due.mjs`, which says whether a harness review is due:
+
+- **It prints a line:** end the report with that line.
+- **It prints nothing:** no review is due. Don't mention the harness review at all: no count, no "not due yet", no forecast.
+- **It fails because the last review's PR isn't on `origin/main`:** look at that PR with `gh pr view <N> --json state --jq .state`. If it's `OPEN`, the review is still in progress: don't mention it. Otherwise, say in the report that the row in `.claude/skills/harness-review/context-size.md` can't be used, and why.
+- **It fails for another reason:** give the reason in the report, instead of treating the review as not due.
 
 ## 4. CLOSED (not merged)
 

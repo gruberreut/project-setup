@@ -52,4 +52,4 @@ Check that `git status --short` is empty, so nothing the PR describes is left un
 
 Open the PR with `gh pr create`, filling every section of `.github/pull_request_template.md`. "Why" gives the change's direct reason. "Summary" is 2–3 lines, and "Tried in the running app" gives the result of the Running app step. In "How AI was used", list only interactions that changed the PR, one short line each, with the user's corrections separate from slips the agent caught itself. Questions the user asked to understand the code aren't recorded, and prompts aren't quoted.
 
-Then check the new PR against `.claude/skills/finish-pr/SKILL.md` § 2 and fix what's missing. The user reviews and merges it on GitHub; never merge it yourself.
+Then check the new PR against `.claude/skills/finish-pr/SKILL.md` § 2 and fix what's missing. The user reviews and merges it on GitHub; never merge it yourself. With the PR's link, tell them to type `/finish-pr` after the merge: it brings the folder back to an up-to-date `main` and deletes the branch.
