@@ -90,6 +90,8 @@ gh api 'repos/<repo>/branches/main/protection'   # "Branch not protected" when t
 
 They're right only if nothing else can block a merge either, such as a required approval, which nobody can give on their own PR. Who can bypass the rules is the user's choice: if somebody can (`enforce_admins` for the older kind), tell the user and ask.
 
+A user who isn't an admin gets "Not Found" from the last command, and `null` for `bypass_actors`. Look at the older kind as the fit check says. If there is one, use what an admin told the user about it, and ask if that's missing. Tell the user that GitHub doesn't show them who can bypass the rules.
+
 If they're right, this step is done. Otherwise, **never change them before the PR is open,** and first ask the user, in one message:
 
 - what will be created or changed, with the old and the new list of required checks, and any required approval that would block the user's own PRs

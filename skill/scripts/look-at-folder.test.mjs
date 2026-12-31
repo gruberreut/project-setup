@@ -6,7 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { findApplicationCode, findUnfinishedSetup, parseGitHubRepo } from "./look-at-folder.mjs";
 
-const PUBLIC_REPO = JSON.stringify({ nameWithOwner: "someone/app", visibility: "PUBLIC", defaultBranchRef: { name: "main" } });
+const PUBLIC_REPO = JSON.stringify({ nameWithOwner: "someone/app", visibility: "PUBLIC", defaultBranchRef: { name: "main" }, viewerPermission: "ADMIN" });
 
 const addExecutable = (file, body) => writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
 
@@ -205,20 +205,34 @@ function connect(t, remoteUrl, gh) {
 
 test("asks GitHub about the connected repo", (t) => {
   const { gitHub } = connect(t, "git@github-work:someone/app.git", `[ "$3" = https://github.com/someone/app ] && echo '${PUBLIC_REPO}'`).look();
-  assert.deepEqual(answersOf(gitHub), { isConnected: "yes", repo: "someone/app", isPrivate: "no", defaultBranch: "main", defaultBranchIsMain: "yes" });
+  assert.deepEqual(answersOf(gitHub), { isConnected: "yes", repo: "someone/app", isPrivate: "no", defaultBranch: "main", defaultBranchIsMain: "yes", userIsAdmin: "yes" });
 });
 
 test("reports a private repo, another default branch and an empty repo", (t) => {
   const lookWith = (details) => {
-    const { gitHub } = connect(t, "https://github.com/someone/old-name", `echo '${JSON.stringify({ nameWithOwner: "someone/app", visibility: "PUBLIC", ...details })}'`).look();
+    const { gitHub } = connect(t, "https://github.com/someone/old-name", `echo '${JSON.stringify({ nameWithOwner: "someone/app", visibility: "PUBLIC", viewerPermission: "ADMIN", ...details })}'`).look();
     return answersOf(gitHub);
   };
-  const connected = { isConnected: "yes", repo: "someone/app" };
+  const connected = { isConnected: "yes", repo: "someone/app", userIsAdmin: "yes" };
   assert.deepEqual(lookWith({ visibility: "PRIVATE", defaultBranchRef: { name: "master" } }), { ...connected, isPrivate: "yes", defaultBranch: "master", defaultBranchIsMain: "no" });
   assert.equal(lookWith({ visibility: "INTERNAL", defaultBranchRef: { name: "main" } }).isPrivate, "yes");
   for (const defaultBranchRef of [null, { name: "" }]) {
     assert.deepEqual(lookWith({ defaultBranchRef }), { ...connected, isPrivate: "no", defaultBranch: null, defaultBranchIsMain: "unknown" });
   }
+});
+
+test("tells an admin of the repo from others, and doesn't guess", (t) => {
+  const lookWith = (viewerPermission) => {
+    const details = { nameWithOwner: "someone/app", visibility: "PUBLIC", defaultBranchRef: { name: "main" }, viewerPermission };
+    return connect(t, "https://github.com/someone/app", `case "$*" in *viewerPermission*) echo '${JSON.stringify(details)}' ;; esac`).look().gitHub.userIsAdmin;
+  };
+  assert.equal(lookWith("ADMIN").answer, "yes");
+  for (const permission of ["MAINTAIN", "WRITE", "TRIAGE", "READ"]) {
+    const { answer, basis } = lookWith(permission);
+    assert.equal(answer, "no");
+    assert.match(basis, new RegExp(permission));
+  }
+  for (const permission of [undefined, null, "", "SOMETHING_NEW"]) assert.equal(lookWith(permission).answer, "unknown");
 });
 
 test("doesn't know about a repo that it can't reach or see", (t) => {
@@ -228,7 +242,7 @@ test("doesn't know about a repo that it can't reach or see", (t) => {
     [null, /isn't installed/],
   ]) {
     const { gitHub } = connect(t, "https://github.com/someone/app", gh).look();
-    assert.deepEqual(answersOf(gitHub), { isConnected: "yes", repo: "someone/app", isPrivate: "unknown", defaultBranchIsMain: "unknown" });
+    assert.deepEqual(answersOf(gitHub), { isConnected: "yes", repo: "someone/app", isPrivate: "unknown", defaultBranchIsMain: "unknown", userIsAdmin: "unknown" });
     assert.match(gitHub.isPrivate.basis, reason);
   }
 });
