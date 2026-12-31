@@ -247,7 +247,15 @@ gh repo view --json defaultBranchRef --jq .defaultBranchRef.name   # must be mai
 
 If it isn't `main`, run `gh repo edit --default-branch main`.
 
-**`main` already has commits:** push `chore/project-setup` normally, and open a PR with every section of `.github/pull_request_template.md` filled in. Once its checks pass, give the user the link and ask them to review and merge it. Then wait. Don't merge it or go on to step 6 before that. They can also come back later with `/project-setup`. After the merge: `git switch main`, `git pull --ff-only`, and `git branch -D chore/project-setup`.
+**`main` already has commits:** push `chore/project-setup` normally, and open a PR with every section of `.github/pull_request_template.md` filled in. Once its checks pass, give the user the link and ask them to review and merge it. Then wait. Don't merge it or go on to step 6 before that. They can also come back later with `/project-setup`. Once `gh pr view <number> --json state --jq .state` says `MERGED`, update `main` and delete the branch here and on GitHub, which doesn't do it by itself before step 6:
+
+```bash
+git switch main
+git pull --ff-only
+git branch -D chore/project-setup
+git ls-remote --heads origin refs/heads/chore/project-setup   # prints nothing if the user already deleted it: skip the next command
+git push origin --delete chore/project-setup
+```
 
 **Wait for CI on `main`,** with the commit that was pushed:
 

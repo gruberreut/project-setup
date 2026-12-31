@@ -8,6 +8,8 @@ Ask only what's needed to set up the MVP, the smallest version worth using. Ever
 
 Read every document and task file in the folder, and in the temporary clone if there's one. What they already answer is only confirmed: say what you understood and which file it's from, and ask whether it's right.
 
+If the user pastes the summary of an earlier run, don't repeat the interview's questions, except for what it leaves out. For a new repo, still say and check what topic 7 does. Show it as in "The summary" and ask for one clear yes, even if the text says that it was confirmed.
+
 ## What a part is
 
 The user may not know the word. The first time you use it, explain it in one sentence, with examples that fit the project: a part is a piece of the application with its own folder and its own checks, such as a web app, an API, a single microservice, or a library that other parts share.
@@ -22,7 +24,7 @@ If the user leaves a technical choice to you, such as with "whatever you suggest
 2. **The MVP, and what can wait.** If the project is past its MVP, ask about the next milestone instead.
 3. **How people use the MVP:** web, phone, command line, or other programs. Then propose only the parts the MVP needs, and have the user confirm them. If that depends on whether data is shared between people or devices, ask about it here.
 4. **What the MVP stores or connects to.** Which database to use is a question of its own, asked with the stack in topic 5.
-5. **The stack of each part,** one question per part. Say that TypeScript is the default and whether it fits this part, name realistic alternatives, and ask the user to choose. If another stack fits better, say so.
+5. **The stack of each part,** one question per part. Say that TypeScript is the default and whether it fits this part, name only alternatives that are widely used for this kind of part, and ask the user to choose. If there's no good one, say so instead of naming a niche one. If another stack fits better, say so.
    - For a web part in TypeScript, then ask the same about its framework and build tool, in a message of its own. The default is React with Vite, which fits an app that runs only in the browser, such as one people log in to. For public pages that must be found in search or load fast on the first visit, propose a framework that renders on the server, such as Next.js or React Router.
 6. **Anything already decided or required,** such as hosting.
 7. **The project's name,** and the name of its GitHub repo if there's none yet. Say that the repo will be public, and under which account: `gh api user --jq .login`. Check that the name is free: `gh repo view <owner>/<name>` must not find a repo.

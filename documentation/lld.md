@@ -77,7 +77,8 @@ It never comments on the clone's branch or uncommitted changes.
 **The closing message** comes last, after the user chose whether to delete the saved plan, so nothing follows the two ways to go on:
 
 1. Review and merge the open PR.
-2. Then, in a new session, so the project's agent guide is loaded, do one of two things:
+2. Switch the folder to `main` and update it, since it's still on the PR's branch.
+3. Then, in a new session, so the project's agent guide is loaded, do one of two things:
    - **Start building:** ask "what's next?". The message names the task this will give.
    - **Add ideas:** list whatever comes to mind, in any order. The agent turns them into tasks, following `tasks/README.md`.
 
@@ -160,7 +161,7 @@ A final job can wait only for jobs in its own workflow, which is why split workf
 **Fits, with gaps**, if nothing above applies but something is missing:
 
 - **Required for a new part:** the settings file with the scripts that read it, the git hooks, the secret scan, the final CI job, and rules on `main` that require a PR, exactly the check `all-checks-passed`, and no approval. Each existing part also needs its two commands and a CI job with its name, because the hooks and the CI job check cover every part. If the user declines one, the skill stops. A process check or CI run that fails only because one of these is missing counts as that gap, not as a failure. If it reports anything else too, the project doesn't fit.
-- **Optional:** the process decision records, or an existing part without its own guide or architecture page.
+- **Optional:** the process decision records, or an existing part without its own guide or architecture page. If a guide names the missing file and `check-doc-paths.mjs` fails because of that, it's required.
 
 **Fits**, if nothing is missing.
 
@@ -181,7 +182,7 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 | 2 | The MVP: the smallest version worth using, and what can wait | The HLD and the first tasks |
 | 3 | How people use the MVP: web, phone, command line or other programs | The agent proposes only the parts the MVP needs, and the user confirms them |
 | 4 | What the MVP stores or connects to | Each part's needs, its tests and its CI job |
-| 5 | The stack of each part, one question per part | TypeScript is named as the default, with whether it fits and realistic alternatives. For a web part in TypeScript, the same goes for its framework and build tool, with React and Vite as the default |
+| 5 | The stack of each part, one question per part | TypeScript is named as the default, with whether it fits and any widely used alternatives. For a web part in TypeScript, the same goes for its framework and build tool, with React and Vite as the default |
 | 6 | Anything already decided or required, such as hosting | So the plan doesn't contradict it |
 | 7 | The project's name, and the name of its GitHub repo if there's none yet | Creating the repo, which is public |
 
@@ -189,7 +190,7 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 - **The MVP becomes `p1` tasks,** small enough for one PR each, with "Blocked by" where one needs another. The first is usually the LLD of the first feature, since design comes before code. What can wait is `p3`.
 - **If the project is past its MVP,** topic 2 asks about the next milestone.
 - **React with Vite fits an app that runs only in the browser,** such as one that people log in to. For public pages that must be found in search or load fast on the first visit, the agent proposes a framework that renders on the server, such as Next.js or React Router.
-- **The interview ends with a summary that the user confirms.** It lists everything that was chosen: what the app does, the MVP and what can wait, each part with its folder, language, framework and build tool, what it stores or connects to, and the names of the project and its repo. It marks each default that the user didn't choose themselves, such as React with Vite, so that none goes unnoticed. The user can change anything, and then gets the corrected summary. Nothing goes on without a clear yes.
+- **The interview ends with a summary that the user confirms.** It lists everything that was chosen: what the app does, the MVP and what can wait, each part with its folder, language, framework and build tool, what it stores or connects to, and the names of the project and its repo. It marks each default that the user didn't choose themselves, such as React with Vite, so that none goes unnoticed. The user can change anything, and then gets the corrected summary. Nothing goes on without a clear yes, also when the user pastes the summary of an earlier run.
 - **Smaller tools aren't asked about,** such as the linter or the test runner. The plan proposes them with reasons, and the user changes them there.
 - **Folders aren't asked about.** A part goes in `apps/<name>`, or `packages/<name>` for a library other parts use. This holds even for a single part, so adding a second never moves the first.
 - **Design details aren't asked about.** What's still unclear goes in the draft HLD's "Open questions".

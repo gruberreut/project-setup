@@ -25,14 +25,15 @@ Don't add the next steps yet. Wait for the answer, and delete the file only on a
 
 It comes last, so that nothing follows the two ways to go on. Adapt it to the project, and name the task in words, with its number only in parentheses:
 
-> The setup is finished. To go on:
+> The setup is finished. Later, to add another part of the application, such as <an example that fits>, type `/project-setup add <the example>` in this folder. A new feature in an existing part doesn't need it: just ask for it.
+>
+> To go on:
 >
 > 1. Review and merge the PR: <link>
-> 2. Then open a new session in this folder, so that the project's agent guide is loaded, and do one of these:
+> 2. After the merge, bring this folder up to date, because it's still on the PR's branch. Open a terminal in this folder and run `git switch main`, then `git pull`.
+> 3. Then open a new session in this folder, so that the project's agent guide is loaded, and do one of these:
 >    - **Start building:** ask "what's next?". The first task will be <the task in words> (§ <N>).
 >    - **Add ideas:** list whatever comes to mind, in any order. The agent turns them into tasks.
->
-> Later, to add another part of the application, such as <an example that fits>, type `/project-setup add <the example>` in this folder. A new feature in an existing part doesn't need it: just ask for it.
 
 For a new part whose own first task isn't the one listed first, name it too: the user can ask for it directly.
 
