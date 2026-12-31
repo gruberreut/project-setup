@@ -150,6 +150,19 @@ gh api "repos/<repo>/branches/main" --jq .protection
 - The process decision records that `--compare` lists as missing.
 - An existing part without its own `AGENTS.md` or `CLAUDE.md`, or without an `ARCHITECTURE.md`.
 
+**Approved designs without the "Decision records" line.** An older `check-design-docs.mjs` passes without it, so look for them yourself, if there's a folder `documentation/techDesign`:
+
+```bash
+grep -rnE '^(Status|Decision records):' documentation/techDesign
+```
+
+An approved design has this gap unless its line 7 is `Decision records:` with four-digit numbers separated by commas, or with `none — <reason>`. A missing line, `open`, another form or another place is the gap. A draft never has it.
+
+- **Required** if a required gap above adds or replaces `scripts/check-design-docs.mjs`, or if the project's own check already reports the missing line: the checks fail without it.
+- **Optional** otherwise. If the user declines it, the project's check and designs stay as they are.
+
+Name the designs, and say what filling the gap changes: each gets a line that names the decision records later features have to follow, or says why there are none. The plan proposes each line, and the user confirms it there. The current check with its test, the line in both design templates and the agent guide's rules about it come along, so that the next design has it too. If the check is added or replaced and no design is listed, those still come along.
+
 ## The result
 
 Send one message with one of these results, in plain words:

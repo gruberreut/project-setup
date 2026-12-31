@@ -20,14 +20,14 @@ Without the reason at hand, an agent or a person can undo a deliberate choice. W
 - **Place:** `decisions/` in the part it affects. A decision about several parts, or about how we work, goes in `documentation/decisions/` and names what it affects.
 - **One number sequence** across all the folders, so a number names one file, and moving a record keeps its number.
 - **The index is printed on demand** by `scripts/decisions/decision-index.mjs`.
-- **What gets a record:** a decision with a real alternative, which someone without the reason could undo or build against at a real cost.
+- **What gets a record:** a decision with a real alternative, which someone without the reason could undo or build against at a real cost. In a design, it's one that a later feature would have to follow; the others stay in the design.
 - **A changed decision gets a new record.** The old one only gets a new status.
 
 ## Consequences
 
 - An agent reads only the records for its area, and each part keeps its own reasons if it's ever split out.
 - Smaller changes are explained only in their commit message.
-- Nothing forces an agent to read or write a record. The agent guide and `guidelines/FINISHING_A_BRANCH.md` prompt for it. If records are still missing, reconsider a skill or a hook.
+- An approved design must name its records, or say why there are none, but no check can tell whether the list is complete. Nothing else forces an agent to read or write a record: the agent guide and `guidelines/FINISHING_A_BRANCH.md` prompt for it. If records are still missing, reconsider a skill or a hook.
 
 ## Alternatives rejected
 
