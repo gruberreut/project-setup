@@ -1,0 +1,14 @@
+{
+  // The library's code, without the types of Node's or the browser's own features, so that
+  // code for only one of them fails the type check. So does what both have, such as console
+  // and fetch: declare the one you need in the file that uses it.
+  // If every part that uses this library runs in Node, set "types" to ["node"]. If every
+  // one runs in a browser, set "lib" to ["ES2024", "DOM", "DOM.Iterable"].
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.*", "src/**/*.spec.*"]
+}

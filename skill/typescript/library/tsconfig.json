@@ -1,4 +1,8 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "include": ["src"]
+  // Only tells editors and ESLint which configuration covers which file.
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.src.json" },
+    { "path": "./tsconfig.test.json" }
+  ]
 }

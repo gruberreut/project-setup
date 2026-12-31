@@ -33,6 +33,7 @@ The preset in `<skill>/typescript/` already meets these needs for a React web pa
 
 - **ESLint with `typescript-eslint`, Prettier and Vitest:** mature, widely used, and they work together.
 - **Build:** Vite for the web part. A server or library runs from source with `tsx`, so it needs no build yet.
+- **Type checks of a library:** they reject the features of Node and of the browser, so the library works in both. If every part that uses it runs in Node, or every one in a browser, its `tsconfig.src.json` says what to set.
 - **Unmet need for a web part:** accessibility linting. `eslint-plugin-jsx-a11y` doesn't declare support for the preset's version of ESLint.
 
 For another kind of TypeScript part or another framework, only the preset's shared files are copied. Choose the rest from the framework's current documentation.

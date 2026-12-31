@@ -1,0 +1,10 @@
+{
+  // The tests, which run in Node. Apart from the library's code, because one file that
+  // loads Node's types makes them valid in every file checked with it.
+  "extends": "./tsconfig.src.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.test.*", "src/**/*.spec.*"],
+  "exclude": []
+}
