@@ -36,11 +36,11 @@ Say in a line what runs so far. Then give the commands to copy into a terminal, 
 >
 > Then open http://localhost:5173. You should see the app's name. Press Ctrl+C to stop it. If you'd rather have me start it, just ask.
 
-- **Give only what you ran:** take the command from the README, and the address from what the command printed. If you didn't run it in this session, run it now, check the answer, and stop it.
+- **Give only what you ran,** except as said below for a new part: take the command from the README, and the address from what the command printed. If you didn't run it in this session, run it now, check the answer, and stop it.
 - **Several parts that run:** each gets its own command, in the order they must be started, and its own terminal if it keeps running. For an API, give a request to send and the answer to expect.
 - **A part that doesn't run,** such as a library: give the command for its tests instead.
-- **For a new part,** give that part's command, and those of the parts it needs.
-- **If the user asks you to start it,** do that in the background, give the address, and leave it running until they say they're done. Then stop it. The question about the plan still needs its answer.
+- **For a new part,** give that part's command, and those of the parts it needs. If an existing part needs something you don't have, such as a database or an `.env` file, don't start it: give the command from its guide, and say that you didn't try it and what it needs.
+- **If the user asks you to start it,** do that in the background, give the address, and leave it running. If they say they're done, stop it. The question about the plan still needs its answer. If the app is still running at the closing message, start that message with a line that says so, with its address and the command that stops it.
 
 ## 3. Send the closing message
 

@@ -45,7 +45,7 @@ Done when: the part's `check-all.sh` passes, and `scripts/check-process.sh` repo
 4. Add the part to the root guide's table, to its commands if it lists each part's, to `README.md`, and to "Running app" in `guidelines/FINISHING_A_BRANCH.md`, if the project has them.
 5. Describe how the part connects to the others in its own `ARCHITECTURE.md`. What several parts now share goes in `documentation/ARCHITECTURE.md`. If a shared document is no longer true, such as a design doc that says there's only one part, correct that sentence. Leave the other parts' pages alone: if one is no longer true, add the correction to a task.
 6. Leave the baseline row in `context-size.md` as it is. It holds the size at the project's setup.
-7. **The part's first feature and what can wait become tasks,** as the plan lists them. Follow the project's `tasks/README.md`, and the first list under "Write the task files".
+7. **The part's first feature and what can wait become tasks,** as the plan lists them. Follow the project's `tasks/README.md`, and the first list under "Write the task files". Ideas under the plan's "Left out" go in the task of the part's first feature, as not planned, with the reason: the plan may be deleted.
 
 Don't commit yet: the commit hook blocks a part without a CI job.
 

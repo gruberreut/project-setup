@@ -194,7 +194,7 @@ Reminders that block nothing stay in the agent's own tool.
 
 ### Projects don't depend on an editor
 
-The skill adds no file that only one editor or IDE reads. An agent's rules go in `AGENTS.md`, and the checks that block are git hooks and CI. If a new project's folder already has rules for one editor, such as `.cursorrules`, the plan says which move to `AGENTS.md`, and the original is deleted only if the user approves that. The files for Claude Code (`CLAUDE.md` and `.claude/`) belong to the agent, which runs next to any editor.
+The skill adds no file that only one editor or IDE reads. An agent's rules go in `AGENTS.md`, and the checks that block are git hooks and CI. If a new project's folder already has rules for one editor, such as `.cursorrules`, the plan says which move to `AGENTS.md`, and the original is deleted only if the user approves that. If it couldn't be restored from git after the setup, the plan says so and offers a copy outside the project. A file that something else reads too stays, such as Copilot's instructions, which GitHub also uses. The plan then proposes changes to its rules that conflict with the process. The files for Claude Code (`CLAUDE.md` and `.claude/`) belong to the agent, which runs next to any editor.
 
 **Why:** the user can change editors, or use several, without the project behaving differently. Rules in two places also drift apart, and could contradict the process.
 
