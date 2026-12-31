@@ -304,7 +304,10 @@ What's the same everywhere stays in the scripts, such as the task categories, an
 - **The setup's push to an empty `main`** uses `--no-verify`, and so does the push of any fix its first CI run needs. This ends when the rules on `main` are turned on. The only other exception is the throwaway PR, whose mistakes the hooks would stop.
 - **Branch names and task updates are checked only by the hook.** They keep things tidy but don't protect the code.
 
-**One reminder stays in Claude Code:** `.claude/hooks/remind-at-commit.mjs` reminds the agent about task files and feedback when it commits, and blocks nothing. It uses Node, so projects don't need `jq`.
+**Two reminders stay in Claude Code,** and block nothing. They use Node, so projects don't need `jq`.
+
+- **`.claude/hooks/remind-at-commit.mjs`** reminds the agent about task files and feedback when it commits.
+- **`.claude/hooks/notice-git-hooks-are-off.mjs`** runs when a session starts. If git doesn't use `.githooks/`, as in a new clone, it tells the agent to run `scripts/setup.sh` before the first commit, and to tell the user if the script refuses. Claude Code runs it only in a session that starts in the project's top folder.
 
 ## CI and GitHub settings
 
@@ -379,9 +382,10 @@ Paths on the left are in `starting-files/`.
 | `dot-claude/hooks/check-tasks.sh`, `check-branch-name.sh` | `.githooks/pre-push` | Merged, and read what's pushed from git |
 | `dot-claude/hooks/check-web-lint.sh`, `check-api-typecheck.sh` | `.githooks/pre-commit` | Replaced by the parts' `check-fast.sh` |
 | `dot-claude/hooks/remind-at-commit.sh`, `lib/runs-git.sh` | `.claude/hooks/remind-at-commit.mjs` | Merged and rewritten in Node |
-| `dot-claude/settings.json` | the same | Only the reminder is left |
+| `dot-claude/settings.json` | the same | Only the two reminders are left |
 | `documentation/templates/*` | the same | The decision record template refers to the settings file instead of naming parts. The LLD template's sections no longer assume a web app with a database |
 | New | `scripts/process-settings.mjs`, `check-ci-jobs.mjs`, `check-process.sh`, `list-changed-parts.mjs`, `setup.sh`, `scan-for-secrets.sh`, `install-gitleaks-for-ci.sh` | The `.mjs` scripts and `setup.sh` have tests. The sample project tests the scan |
+| New | `.claude/hooks/notice-git-hooks-are-off.mjs` | Tells the agent when git's hooks are off. Has a test |
 | New | `scripts/require-node-version.mjs` | Imported by every script. Stops with a clear message when Node doesn't support `import.meta.main`, where today some scripts do nothing and report success |
 
 **Process decision records.** They're copied to `documentation/decisions/`, dated when the project is set up. Each is short, and gives reasons that hold in any project. Their numbers aren't preset: they take the next available ones, in this order, after any records the project already has. Shipped files therefore refer to a record by its title, never by its number:

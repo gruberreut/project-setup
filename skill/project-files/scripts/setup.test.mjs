@@ -67,6 +67,16 @@ test("lists every missing tool at once, and leaves the hooks off", (t) => {
   assert.equal(hooksPath(), "");
 });
 
+test("doesn't say the hooks are off when only a tool is missing", (t) => {
+  const { setUp, git, hooksPath } = createClone(t, { gitleaks: null });
+  git("config", "core.hooksPath", ".githooks");
+  const { status, stderr } = setUp();
+  assert.equal(status, 1);
+  assert.match(stderr, /Gitleaks isn't installed/);
+  assert.doesNotMatch(stderr, /weren't turned on|are off/);
+  assert.equal(hooksPath(), ".githooks");
+});
+
 test("refuses a Node or a Gitleaks that's too old", (t) => {
   const { setUp, hooksPath } = createClone(t, { node: OLD_NODE, gitleaks: GITLEAKS_WITHOUT_GIT_COMMAND });
   const { status, stderr } = setUp();
