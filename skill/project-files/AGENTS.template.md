@@ -31,16 +31,11 @@ Each part of the application has its own agent guide, guidelines, architecture p
 
 ## Names in code
 
-A name says what it means to someone who reads only the place it's used. Check each name you add or change before showing the work. Examples: `guidelines/NAMING.md`.
-
-- A function or constant is named for what it does; a result or status for what happened, from the caller's side; a boolean for the condition it checks.
-- A word that fits anything (`data`, `info`, `handle`, `process`, `ready`, `state`) gets a qualifier.
-- An entity has one name in every part and layer. Renaming one is a single pass across all of them. Text users see may differ.
-- Prefer a clear name, type or extracted function to a comment. Comments say what code can't, such as why.
+A name says what it means to someone who reads only the place it's used. An entity has one name in every part and layer. Prefer a clear name to a comment: comments say what code can't, such as why. Check each name you add or change against `guidelines/NAMING.md` before showing the work.
 
 ## Tests don't drive production code
 
-Production code defines correct behaviour; tests verify it. When a test fails, fix the test, fixture or setup; don't weaken production code to pass it. If it can't pass without a product change, stop and explain the conflict, citing the files.
+When a test fails, fix the test, fixture or setup; don't weaken production code to pass it. If it can't pass without a product change, stop and explain the conflict, citing the files.
 
 ## Task Tracking
 
@@ -59,11 +54,9 @@ Production code defines correct behaviour; tests verify it. When a test fails, f
 ## Decision Records
 
 - Before changing a design or a process rule, run `node scripts/decisions/decision-index.mjs --area <a part's name, or process>` and read the records that apply.
-- A decision gets a record when there was a real alternative, and someone without the reason could undo it or build against it at a real cost. Name the ones a plan needs, for the user to confirm with the plan, and ask about any that come up later.
-- In an HLD or LLD, the test is instead whether a later feature would have to follow the decision, such as designing for desktop first. If not, it stays in the design, such as a limit on one form's input.
-- When asking the user to approve an HLD or LLD, list its decisions that need or already have a record, or say "none" and why. Once it's approved, write the records, link to them from the design, and fill in its "Decision records" line and its status, all in one commit.
-- Add the record in the same PR as the change, from `documentation/templates/decision-record.md`, which says where it goes.
-- Don't write a decision down while it's still being discussed. Once it's settled and work starts, record it in the task section first.
+- A decision gets a record when there was a real alternative, and someone without the reason could undo it or build against it at a real cost. In an HLD or LLD, the test is instead whether a later feature would have to follow it; if not, it stays in the design.
+- Name the records a plan needs, for the user to confirm with the plan, and ask about any that come up later. Write them in the same PR as the change, from `documentation/templates/decision-record.md`, and not while the decision is still being discussed.
+- When asking the user to approve an HLD or LLD, list its decisions that need or already have a record, or say "none" and why. After the approval, write the records, link to them from the design, and fill in its "Decision records" line and its status, all in one commit.
 - Don't rewrite an accepted record. A changed decision gets a new one, and the old one's status names it.
 
 ## Changing these rules

@@ -249,7 +249,7 @@ test("doesn't know about a repo that it can't reach or see", (t) => {
 
 test("reports a remote that isn't on GitHub, without the login in its address", (t) => {
   const { gitHub } = connect(t, "https://someone:secret@gitlab.com/someone/app").look();
-  assert.deepEqual(answersOf(gitHub), { isConnected: "no" });
+  assert.deepEqual(answersOf(gitHub), { isConnected: "no", isOnAnotherHost: true });
   assert.match(gitHub.isConnected.basis, /https:\/\/gitlab\.com\/someone\/app/);
   assert.doesNotMatch(gitHub.isConnected.basis, /secret/);
 });
@@ -262,4 +262,29 @@ test("uses origin, or the only remote, and doesn't guess between others", (t) =>
   assert.equal(look().gitHub.isConnected.answer, "unknown");
   git("remote", "remove", "a-mirror");
   assert.equal(look().gitHub.isConnected.answer, "yes");
+});
+
+test("says why the skill can't go on, and what the user can do", (t) => {
+  const reasonsWith = (details) => {
+    const answer = JSON.stringify({ ...JSON.parse(PUBLIC_REPO), ...details });
+    return connect(t, "https://github.com/someone/app", `echo '${answer}'`).look().stopReasons;
+  };
+  const whysOf = (reasons) => reasons.map(({ why }) => why).join("\n");
+  assert.deepEqual(reasonsWith({}), []);
+  assert.deepEqual(reasonsWith({ defaultBranchRef: null }), []); // an empty repo
+  assert.deepEqual(reasonsWith({ viewerPermission: "READ" }), []); // depends on the path
+  assert.match(whysOf(reasonsWith({ visibility: "PRIVATE", defaultBranchRef: { name: "master" } })), /public repos[^]*default branch is main/);
+
+  const unreachable = connect(t, "https://github.com/someone/app", "echo 'no connection' >&2; exit 1").look().stopReasons;
+  assert.equal(unreachable.length, 1);
+  assert.match(unreachable[0].found, /no connection/);
+  const elsewhere = connect(t, "https://someone:secret@gitlab.com/someone/app").look().stopReasons;
+  assert.match(whysOf(elsewhere), /only with GitHub/);
+  assert.doesNotMatch(JSON.stringify(elsewhere), /secret/);
+
+  assert.deepEqual(createFolder(t).look().stopReasons, []);
+  const damaged = createFolder(t);
+  damaged.git("init", "--quiet");
+  rmSync(path.join(damaged.folder, ".git/HEAD"));
+  assert.match(whysOf(damaged.look().stopReasons), /^Git can't use/);
 });
