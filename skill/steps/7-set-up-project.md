@@ -215,7 +215,7 @@ It first checks that everything passes without a mistake, or a failure would pro
 
 ### Choose the mistakes for other tools
 
-The script doesn't know the mistakes for a part without a preset, or for a tool or check that you added to a preset. Choose one for each tool that the part's two commands run: formatting, each linter, types, a failing test, and the build if there is one. Add one for each check of the rule files that the plan lists, such as a file in the logic folder that imports display code. Each is a mistake that only that tool finds. Write them all in `project-setup-mistakes.json`, in the project's root, and never commit it. First add to "To clean up": "The file `project-setup-mistakes.json`". For example:
+The script doesn't know the mistakes for a part without a preset, or for a tool, check or package that you added to a preset, such as one in `packagesNotInLogic`. Choose one for each tool that the part's two commands run: formatting, each linter, types, a failing test, and the build if there is one. Add one for each check of the rule files that the plan lists, such as a file in the logic folder that imports display code. Each is a mistake that only that tool finds. Write them all in `project-setup-mistakes.json`, in the project's root, and never commit it. First add to "To clean up": "The file `project-setup-mistakes.json`". For example:
 
 ```json
 {
@@ -228,7 +228,7 @@ The script doesn't know the mistakes for a part without a preset, or for a tool 
 
 - **`install`**: the commands that install the parts' packages, run from the root of the copy. Leave out npm packages with a lock file, which the script installs itself.
 - **`file`**: the path in the part's folder. **`text`**: the whole file. It replaces a file that exists.
-- **`command`**: `check-fast.sh`, or `check-all.sh` for tests and the build.
+- **`command`**: `check-fast.sh`, or `check-all.sh` for tests and the build. A mistake for `check-all.sh` must pass `check-fast.sh`, so format it well.
 - **`caughtBy`**: text that this tool prints about this mistake, and that isn't printed without it. Name a file without its folder, since paths can look different in the copy.
 
 Never use a real or fake key as a mistake: the script makes its own. Then give the file to the same command, with the options above for the parts that have a preset:

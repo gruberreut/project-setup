@@ -69,7 +69,7 @@ node <skill>/scripts/try-mistakes.mjs . --only orders --typescript server:apps/o
 ```
 
 - **Parts without a preset** need your own mistakes: see "Choose the mistakes for other tools".
-- **If a part needs a service or a file that git ignores,** such as a database or `.env`, ask the user how to provide it, and put the command for it in `install`. Never copy real credentials.
+- **If a part needs a service or a file that git ignores,** such as a database or `.env`, ask the user how to provide it, and put the command for it in `install`. A service that it starts in the background with `&` is stopped at the end, but a container isn't: stop that yourself. Never copy real credentials.
 - **The script always tries the process checks and the hooks,** and that a CI job missing from `needs` is reported. What it says about a project's own hook or check that step 1 didn't change may need no fix.
 
 It's done when the script says "Every mistake that was tried was caught", and the parts it lists as left out are the ones that step 1 didn't change. If no part is left out, it says "Every mistake was caught".

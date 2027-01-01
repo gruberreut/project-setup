@@ -32,6 +32,7 @@ const TYPESCRIPT_PRESET = path.join(import.meta.dirname, "../typescript");
 const FAST = "check-fast.sh";
 const ALL = "check-all.sh";
 const PROCESS_CHECKS = "scripts/check-process.sh";
+const LINTER_SETTINGS = ["eslint.config.js", ".stylelintrc.json"];
 const WORKFLOW = ".github/workflows/pr-checks.yml";
 
 /** The environment without what would point git at another repo than the folder it runs in. */
@@ -39,8 +40,12 @@ const ENV = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/
 
 const running = new Set();
 
-/** @returns { passed, output }. Throws if the command never ran or was stopped. */
-function run(cwd, command, ...args) {
+/**
+ * @param canLeaveService whether the command can start a service and end: the service is then
+ * stopped with everything else, at the end
+ * @returns { passed, output }. Throws if the command never ran or was stopped.
+ */
+function start(cwd, command, args, { canLeaveService = false } = {}) {
   return new Promise((resolve, reject) => {
     // A process group of its own, so that what it started can be stopped with it.
     const child = spawn(command, args, { cwd, env: ENV, detached: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -48,12 +53,26 @@ function run(cwd, command, ...args) {
     let output = "";
     for (const stream of [child.stdout, child.stderr]) stream.setEncoding("utf8").on("data", (text) => (output += text));
     child.on("error", (error) => reject(new Error(`${command} couldn't run: ${error.message}`)));
-    child.on("close", (status, signal) => {
-      running.delete(child);
+    const finish = (status, signal) => {
+      if (!canLeaveService || !hasProcesses(child.pid)) running.delete(child);
       if (signal) reject(new Error(`${command} was stopped by ${signal}`));
       else resolve({ passed: status === 0, output: stripVTControlCharacters(output) });
-    });
+    };
+    child.on("close", finish);
+    // "close" doesn't come while a service holds the output. Half a second is for the last of it.
+    if (canLeaveService) child.on("exit", (...result) => setTimeout(finish, 500, ...result));
   });
+}
+
+const run = (cwd, command, ...args) => start(cwd, command, args);
+
+/** Whether anything is left of a process group. */
+function hasProcesses(groupId) {
+  try {
+    return process.kill(-groupId, 0);
+  } catch {
+    return false;
+  }
 }
 
 const lastLines = (output) =>
@@ -102,7 +121,19 @@ async function tryPartMistakes(copy, { folder }, { oneAtATime, together }) {
   for (const { what, file, text, command = FAST, caughtBy, advice } of oneAtATime) {
     const undo = writeMistake(at(file), text);
     const result = await run(copy, at(command));
-    results.push({ what: `${what} (${command})`, problem: findProblem(result, advice ? [caughtBy, advice] : [caughtBy]) });
+    let problem = findProblem(result, advice ? [caughtBy, advice] : [caughtBy]);
+    if (!problem && command === ALL) {
+      const fast = await run(copy, at(FAST));
+      if (!fast.passed) problem = `${FAST} already stops this mistake, so it shows nothing about what only ${ALL} runs:\n${lastLines(fast.output)}`;
+    }
+    results.push({ what: `${what} (${command})`, problem });
+    undo();
+  }
+  // CI runs only check-all.sh.
+  const fastMistake = oneAtATime.find(({ command = FAST }) => command === FAST);
+  if (fastMistake) {
+    const undo = writeMistake(at(fastMistake.file), fastMistake.text);
+    results.push({ what: `${fastMistake.what} (${ALL}, which has to run ${FAST})`, problem: findProblem(await run(copy, at(ALL)), [fastMistake.caughtBy]) });
     undo();
   }
   if (together.length === 0) return results;
@@ -162,19 +193,23 @@ function listProcessMistakes(copy, parts, allParts, files) {
   };
 }
 
-/** The lines of a part's two commands that no known mistake covers: all of them, or what was added to the preset's. */
+/**
+ * The lines that no known mistake covers: all lines of a part's two commands, or what was added
+ * to the preset's commands and linter settings.
+ */
 function listUnknownCommands(copy, { folder, kind }) {
   // A missing command is reported when it's run.
   const linesOf = (file) =>
     (existsSync(file) ? readFileSync(file, "utf8") : "")
       .split("\n")
       .map((line) => line.trim())
-      .filter((line) => line && !line.startsWith("#"));
-  return [FAST, ALL].flatMap((command) => {
-    const presetLines = kind ? linesOf(path.join(TYPESCRIPT_PRESET, kind, command)) : [];
-    return linesOf(path.join(copy, folder, command))
+      .filter((line) => line && !/^(?:#|\/\/)/.test(line));
+  const files = [FAST, ALL, ...(kind ? LINTER_SETTINGS : [])];
+  return files.flatMap((file) => {
+    const presetLines = kind ? linesOf(path.join(TYPESCRIPT_PRESET, kind, file.replace(/^\./, "dot-"))) : [];
+    return linesOf(path.join(copy, folder, file))
       .filter((line) => !presetLines.includes(line))
-      .map((line) => `${command}: ${line}`);
+      .map((line) => `${file}: ${line}`);
   });
 }
 
@@ -220,7 +255,10 @@ async function installPackages(copy, parts, commands) {
   for (const folder of ["", ...parts.map((part) => part.folder)]) {
     if (existsSync(path.join(copy, folder, "package-lock.json"))) await mustPass(why, path.join(copy, folder), "npm", "ci", "--prefer-offline", "--no-audit", "--no-fund");
   }
-  for (const command of commands) await mustPass(why, copy, "bash", "-c", command);
+  for (const command of commands) {
+    const { passed, output } = await start(copy, "bash", ["-c", command], { canLeaveService: true });
+    if (!passed) throw new Error(`${why}:\n    ${command}\n${lastLines(output)}`);
+  }
 }
 
 async function tryHooks({ copy, remote }, partMistakes) {
@@ -292,7 +330,7 @@ async function tryMistakes(projectRoot, folder, { parts, allParts, install, ownM
       if (!own.some(({ command }) => command === ALL)) stillToTry.push(`${part.folder}: a mistake for each tool that only ${ALL} runs, such as a failing test`);
       return { oneAtATime: own, together: [] };
     }
-    if (commands.length && !own.length) stillToTry.push(`${part.folder}: a mistake, with --own-mistakes, for what was added to the preset's commands`);
+    if (commands.length && !own.length) stillToTry.push(`${part.folder}: a mistake, with --own-mistakes, for what was added to the preset's commands or linter settings`);
     const { oneAtATime, together } = listPresetMistakes(part.kind);
     const wanted = oneAtATime.filter(({ what, unless = [] }) => {
       const allowed = unless.find(({ file, isIn: isAllowedIn }) => isAllowedIn(readFileSync(path.join(copy, part.folder, file), "utf8")));
@@ -305,6 +343,7 @@ async function tryMistakes(projectRoot, folder, { parts, allParts, install, ownM
 
   const tryPart = async ({ part, mistakes }) => {
     const output = await mustPass(`${part.folder}/${ALL} fails without a mistake, so its failures prove nothing. If something isn't installed, give the command in "install"`, copy, path.join(copy, part.folder, ALL));
+    await mustPass(`${part.folder}/${FAST} fails without a mistake, so its failures prove nothing`, copy, path.join(copy, part.folder, FAST));
     const unclear = ownMistakes.find((mistake) => mistake.part === part.name && output.includes(mistake.caughtBy));
     if (unclear) throw new Error(`--own-mistakes: ${part.folder} prints "${unclear.caughtBy}" without a mistake too, so it doesn't show that "${unclear.what}" was caught`);
     return { place: part.folder, results: await tryPartMistakes(copy, part, mistakes) };
