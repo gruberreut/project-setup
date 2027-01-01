@@ -5,7 +5,7 @@ Rules for any AI coding agent in this repository. It holds a personal skill that
 ## Approval
 
 - Change nothing until the user explicitly approves; until then, plan and discuss. If approval is ambiguous, ask.
-- A commit needs approval, which also covers the push and the PR when `/code-review` has no meaningful findings. Otherwise, show the findings and the fixes, and ask again.
+- Approving a task also covers its commits, its push and its PR, once the checks pass and the meaningful `/code-review` findings are fixed. The PR lists the findings and the fixes. If the work or a fix goes beyond what was approved, ask first.
 - Never merge a PR. Creating the GitHub repo, making it public and changing its settings each need the user's explicit OK.
 
 ## Working with the user
