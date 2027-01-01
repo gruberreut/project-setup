@@ -8,11 +8,11 @@ Go through "The repo and temporary problems" first. Then answer all the question
 
 **`unknown` is never a yes.** When a command fails, prints nothing useful, or you can't judge what it shows, say what you found and ask. `<repo>` is the `<owner>/<name>` that `look-at-folder.mjs` printed.
 
+**Rare cases** are in `<skill>/steps/fit-check-rare-cases.md`. Read it only when a line below names one of its sections, then go on from that line.
+
 ## The repo and temporary problems
 
-If `gitHub.isConnected` is `no`, ask whether the project has a GitHub repo. If it has one, ask the user to start the skill in a clone of it, and stop. If it has none, the project doesn't fit, since nothing runs checks on its PRs. That's a result, not a temporary problem: skip the rest of this section, and go on with the questions to complete it.
-
-Otherwise, look for temporary problems:
+If `gitHub.isConnected` is `no`, follow "No GitHub repo" in the rare cases. Otherwise, look for temporary problems:
 
 ```bash
 GIT_OPTIONAL_LOCKS=0 git status --porcelain                   # must print nothing
@@ -43,7 +43,7 @@ It doesn't fit if one of these is missing:
 
 It doesn't fit if one of these fails for a reason other than a gap.
 
-**A failure that comes only from a missing piece listed under "Gaps" is that gap,** not a failure. This holds for the process checks and for CI. Go through every problem that the output reports, and name the missing piece behind each one: a deleted hook, for example, also makes the guides name a file that doesn't exist. If a single problem has another cause, or you can't tell, the project doesn't fit. A check that can't run at all because of a gap, such as without the settings file, has shown nothing yet: say so, and that it runs in the first step after the gaps are filled.
+**A process check or CI run that fails only because of a missing piece listed under "Gaps" is that gap,** not a failure. Go through every problem that the output reports, and name the missing piece behind each one: a deleted hook, for example, also makes the guides name a file that doesn't exist. If a single problem has another cause, or you can't tell, the project doesn't fit. A check that can't run at all because of a gap, such as without the settings file, has shown nothing yet: say so, and that it runs in the first step after the gaps are filled.
 
 1. **The project's own process checks:** `scripts/check-process.sh`. An older project may not have it. Then run the scripts that its workflow or agent guide names for checking tasks, decision records and docs. Read a script before running it, and leave it out if it changes files.
 2. **The skill's current task check,** which also finds an older format, such as many finished tasks in one archive file:
@@ -52,19 +52,14 @@ It doesn't fit if one of these fails for a reason other than a gap.
    node "<skill>/scripts/check-task-files.mjs" . <bug number>
    ```
 
-   The bug number is `bugTaskNumber` in `scripts/process-settings.json`. Without that file, `tasks/README.md` or the names in `tasks/bug/` show it. If nothing shows it, use 0. If the check fails, name the files to convert first.
+   The bug number is `bugTaskNumber` in `scripts/process-settings.json`. If that file doesn't exist, follow "No settings file" in the rare cases. If the check fails, name the files to convert first.
 3. **The latest finished CI run on `main`:**
 
    ```bash
    gh run list --repo <repo> --workflow <workflow file> --branch main --event push --status completed --limit 10 --json databaseId,conclusion,createdAt,headSha,url
    ```
 
-   Take the newest one that wasn't `cancelled` or `skipped`. Anything but `success` is a failure. `gh run view <databaseId> --repo <repo> --log-failed` shows what caused it. If the workflow doesn't run on pushes to `main`, use the last merged PR instead:
-
-   ```bash
-   gh pr list --repo <repo> --state merged --base main --limit 100 --json number,url,mergedAt,headRefOid --jq 'max_by(.mergedAt)'
-   gh pr checks <number> --repo <repo> --json name,bucket,workflow
-   ```
+   Take the newest one that wasn't `cancelled` or `skipped`. Anything but `success` is a failure. `gh run view <databaseId> --repo <repo> --log-failed` shows what caused it. If the workflow doesn't run on pushes to `main`, follow "CI doesn't run on `main`" in the rare cases.
 
    If there's no finished run at all, the result is unknown.
 
@@ -77,21 +72,17 @@ It doesn't fit if one of these is true:
 - **Another tool manages the git hooks,** or git uses a hooks folder other than `.githooks`:
 
   ```bash
-  git config --show-origin --get-all core.hooksPath
+  # The hooks folder, or without one, the hooks that git already runs
+  git config --show-origin --get-all core.hooksPath || find "$(git rev-parse --git-path hooks)" -maxdepth 1 ! -type d ! -name '*.sample' -perm -u+x
   git ls-files | grep -iE '(^|/)(\.husky/|\.?lefthook(-local)?\.|\.pre-commit-config\.ya?ml$|\.overcommit\.yml$|\.?simple-git-hooks\.|captainhook\.json$)'
   git grep -nE 'husky|lefthook|simple-git-hooks|pre-commit|hooksPath' -- ':(glob)**/package.json'
   ```
 
-  If the first command prints nothing, also look for hooks that git already runs:
+  If any of these shows a hook tool, a hooks folder other than `.githooks` or a hook, follow "Another hook tool" in the rare cases.
+- **PR checks are split across workflows, or run outside GitHub Actions.** A final job can wait only for jobs in its own workflow. Count the workflows that check PRs: one that only adds labels, for example, isn't a check. Then see what reported on the last merged PR, or on the latest commit of `main` if no PR was merged yet:
 
   ```bash
-  find "$(git rev-parse --git-path hooks)" -maxdepth 1 ! -type d ! -name '*.sample' -perm -u+x
-  ```
-
-  Explain that git uses one hooks folder at a time, so turning on `.githooks/` would silently turn the others off, or the reverse. The process does the same job with git's own hooks. This also holds when the tool's files are in the repo but it isn't active in this clone. Suggest removing the tool first, as separate work with its own PR, after noting what its hooks do: once `.githooks/` is there, those checks can be added to its hooks. Don't offer to do it now.
-- **PR checks are split across workflows, or run outside GitHub Actions.** A final job can wait only for jobs in its own workflow. Count the workflows that check PRs: one that only adds labels, for example, isn't a check. Then see what reported on the last merged PR, with its `headRefOid` from the command above, or on the latest commit of `main` if no PR was merged yet:
-
-  ```bash
+  gh pr list --repo <repo> --state merged --base main --limit 100 --json number,url,mergedAt,headRefOid --jq 'max_by(.mergedAt)'
   gh api "repos/<repo>/commits/<headRefOid>/check-runs" --jq '.check_runs[] | [.app.slug, .name, .conclusion] | @tsv'
   gh api "repos/<repo>/commits/<headRefOid>/status" --jq '.statuses[] | [.context, .state] | @tsv'
   ```
@@ -119,7 +110,7 @@ This lists the skill's files that are missing or different. A file that only dif
 
 | Needed | It's a gap when |
 |---|---|
-| The settings file, with the scripts that read it | `scripts/process-settings.json` or one of the skill's files in `scripts/` is missing. Scripts from before the settings file are replaced: list each one. If `.nvmrc` is missing or names a Node that the scripts refuse, that's a gap too: they need 24.2 or later, or 22.18 or later on the 22 line |
+| The settings file, with the scripts that read it | `scripts/process-settings.json` or one of the skill's files in `scripts/` is missing. Process scripts from before the settings file are replaced: list each one, and leave the project's other scripts alone. If `.nvmrc` is missing or names a Node that the scripts refuse, that's a gap too: they need 24.2 or later, or 22.18 or later on the 22 line |
 | The git hooks | `git ls-files -s .githooks` doesn't list `pre-commit` and `pre-push`, both with mode `100755`. Hooks that only aren't turned on in this clone aren't a gap |
 | The secret scan | `pre-commit` doesn't run `scripts/scan-for-secrets.sh --staged`, or the workflow has no job `secret-scan` that runs it with `--history` |
 | The final CI job | The workflow has no job `all-checks-passed` that waits for all the others, has a `paths` or `branches` filter that leaves out some PRs to `main`, or has a job that's skipped on PRs, such as a deployment. The required check would then never pass |
@@ -127,23 +118,14 @@ This lists the skill's files that are missing or different. A file that only dif
 | Each existing part's two commands | `git ls-files -s <folder>/check-fast.sh <folder>/check-all.sh` doesn't list both with mode `100755` |
 | Each existing part's CI job | The workflow has no job with the part's name that runs its `check-all.sh` |
 
-The existing parts are the ones in the settings file. Without it, take them from the agent guide and the folders that have a project file such as `package.json`, and ask the user whether the list is right. If a part is in the repo's root instead of a folder of its own, the project doesn't fit: the settings file can't describe it, and moving it is separate work.
+The existing parts are the ones in the settings file. If it doesn't exist, "No settings file" in the rare cases says how to find them.
 
 ```bash
 gh api "repos/<repo>/rules/branches/main" --jq '.[] | {type, ruleset_id, checks: .parameters.required_status_checks, approvals: .parameters.required_approving_review_count}'
 gh api "repos/<repo>/branches/main/protection"
 ```
 
-The second command shows the older kind of rule, and answers "Branch not protected" when there's none. Both kinds apply together.
-
-**If the user isn't an admin** (`gitHub.userIsAdmin`), the second command answers "Not Found" whether or not there's such a rule. Use this instead:
-
-```bash
-gh api "repos/<repo>/branches/main" --jq .protection
-```
-
-- **`enabled` is `false`:** there's no rule of the older kind.
-- **`enabled` is `true`:** there is one, and `contexts` lists the checks it requires. GitHub doesn't show what else it requires, such as a PR or an approval. That's unknown, even if the first command shows rules that are right: ask the user to find out from an admin.
+The second command answers "Branch not protected" when there's no rule of the older kind. If it answers anything else, follow "The older kind of rule on `main`" in the rare cases.
 
 **Optional,** unless `scripts/check-doc-paths.mjs` reports the missing file because a guide names it, or would once the gaps above are filled. Then it's a required gap, since the checks fail without it:
 
@@ -173,10 +155,7 @@ Send one message with one of these results, in plain words:
 - **Fits, with gaps:** the required ones and the optional ones, each with what it's for and what filling it changes, including in existing parts and on GitHub.
 - **Fits:** say so in a line.
 
-**The user's permission on the repo can stop the skill too,** even if the project fits. `gitHub.userIsAdmin` shows it. In these two cases, show the result, say what stops the skill and why, and stop before the interview. If both apply, name only the Admin role:
-
-- **The rules on `main` are a gap, and the user isn't an admin:** only an admin can fill it. If an organization owns the repo, the user can ask one of its admins for the Admin role, and then type the command again. If a person owns it, only they are an admin, so they have to add the part themselves.
-- **The permission is `READ` or `TRIAGE`:** the user can't push the part's branch. They can ask an admin or the owner for write access, and then type the command again.
+If `gitHub.userIsAdmin` isn't `yes`, follow "The user isn't an admin" in the rare cases before you go on, even if the project fits.
 
 If something is unknown and nothing rules the project out, show the result so far and ask about it first. Ask one question per message:
 
