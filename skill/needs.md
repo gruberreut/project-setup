@@ -12,12 +12,16 @@ For each new part, propose one tool per need, or say why the need doesn't apply.
 | **Pinned dependency versions** | A lock file in git, and an install command that fails when it's out of date. The version of the language is fixed too |
 | **A way to run it locally** | One command, with its other needs, such as a database, described or started by it |
 | **A CI job** | Named after the part. Installs what the part needs, then runs exactly its `check-all.sh` |
-| **Its own documents** | `AGENTS.md`, with a `CLAUDE.md` that imports it; `guidelines/CONVENTIONS.md`; `ARCHITECTURE.md`; and `decisions/`, whose first record is on the choice of stack |
+| **Its own documents** | Its rule files, adapted from `<skill>/part-files/`: `AGENTS.md`, `guidelines/CONVENTIONS.md` and, if people see an interface that it draws, `guidelines/COMPONENTS.md`. Also a `CLAUDE.md` that imports `AGENTS.md`; `ARCHITECTURE.md`; and `decisions/`, whose first record is on the choice of stack |
 
 The tools are called through the part's two commands, which work from any folder:
 
 - `check-fast.sh`: formatting, linting and type checks. It runs at every commit, so it must be quick.
 - `check-all.sh`: `check-fast.sh`, then the tests and the build.
+
+## Checks of the rule files
+
+For every part, on any stack, go through the rules in `<skill>/part-files/`. Where the part's own linter can check one without another dependency, the part gets that check. Look in the linter's current documentation, for example for a rule about which folder or module may import which. The TypeScript preset below brings its checks.
 
 ## Choosing
 
@@ -35,6 +39,7 @@ The preset in `<skill>/typescript/` already meets these needs for a React web pa
 - **ESLint with `typescript-eslint`, Prettier and Vitest:** mature, widely used, and they work together.
 - **Build:** Vite for the web part. A server or library runs from source with `tsx`, so it needs no build yet.
 - **Type checks of a library:** they reject the features of Node and of the browser, so the library works in both. If every part that uses it runs in Node, or every one in a browser, its `tsconfig.src.json` says what to set.
+- **Checks of the rule files, in every TypeScript part:** what the logic folder imports and uses, and re-exports. In the React part also: which component folder may import which, one feature importing another, fixed values in inline styles, raw colors in CSS, and the raw layer of the design tokens. No other rule has a check.
 - **Unmet need for a web part:** accessibility linting. `eslint-plugin-jsx-a11y` doesn't declare support for the preset's version of ESLint.
 
-For another kind of TypeScript part or another framework, only the preset's shared files are copied. Choose the rest from the framework's current documentation.
+For another kind of TypeScript part or another framework, only the preset's shared files are copied. Choose the rest from the framework's current documentation. The checks of the rule files in `<skill>/typescript/react-vite/` are the model for its own.

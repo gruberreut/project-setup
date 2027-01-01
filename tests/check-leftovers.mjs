@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-const COPIED_FOLDERS = ["skill/project-files", "skill/typescript"];
+const COPIED_FOLDERS = ["skill/project-files", "skill/part-files", "skill/typescript"];
 
 const LEFTOVERS = [
   { what: "a name from the original project", pattern: /\bpriori(?:engine)?\b|\bpriori_|\btempappname\b|\btendril\b/i },

@@ -1,4 +1,14 @@
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-text);
+}
+
+h1 {
+  color: var(--page-title-color);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
 }

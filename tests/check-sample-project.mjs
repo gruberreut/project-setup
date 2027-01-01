@@ -54,6 +54,52 @@ const MISTAKES_IN_ANY_PART = [
   { what: "a type in a test", file: "src/mistake.test.ts", text: `${TEST_IMPORT}const a: number = "1";\ntest("a", () => expect(a).toBe("1"));\n`, caughtBy: /src\/mistake\.test\.ts.*TS2322/ },
   { what: "a failing test", file: "src/mistake.spec.ts", text: `${TEST_IMPORT}test("adds", () => expect(1 + 1).toBe(3));\n`, caughtBy: /FAIL +src\/mistake\.spec\.ts/, onlyInCheckAll: true },
 ];
+/**
+ * Mistakes that the checks of the rule files find. Each is in a file of its own, and the linters
+ * report by file, so one run of check-fast.sh shows them all.
+ */
+const RULE_FILE_MISTAKES = [
+  { file: "src/logic/usesNode.ts", text: 'import { hostname } from "node:os";\n\nexport const name = () => hostname();\n', caughtBy: /Don't import 'node:os' here/ },
+  { file: "src/logic/usesNodeWithoutPrefix.ts", text: 'import { hostname } from "os";\n\nexport const name = () => hostname();\n', caughtBy: /Don't import 'os' here/ },
+  { file: "src/logic/leavesFolder.ts", text: 'import { a } from "../other.ts";\n\nexport const b = a;\n', caughtBy: /Don't import '\.\.\/other\.ts' here/ },
+  { file: "src/logic/tax/leavesFolder.ts", text: 'import { a } from "../../other.ts";\n\nexport const b = a;\n', caughtBy: /Don't import '\.\.\/\.\.\/other\.ts' here/ },
+  { file: "src/logic/tax/rates/leavesFolder.ts", text: 'import { a } from "../../../other.ts";\n\nexport const b = a;\n', caughtBy: /Don't import '\.\.\/\.\.\/\.\.\/other\.ts' here/ },
+  { file: "src/logic/loadsFromOutside.ts", text: 'export const load = () => import("../other.ts");\n', caughtBy: /Don't import '\.\.\/other\.ts' here/ },
+  { file: "src/logic/loadsNode.ts", text: "export const load = () => import(`node:os`);\n", caughtBy: /Don't import 'node:os' here/ },
+  { file: "src/logic/sendsData.ts", text: 'export const load = () => fetch("/orders");\n', caughtBy: /no-restricted-globals/ },
+  { file: "src/logic/runsFileForType.ts", text: 'import { type Currency } from "../other.ts";\n\nexport const show = (currency: Currency) => currency;\n', caughtBy: /Don't import '\.\.\/other\.ts' here/ },
+  { file: "src/logic/sendsThroughGlobal.ts", text: 'export const load = () => globalThis.fetch("/orders");\n', caughtBy: /'globalThis'.*no-restricted-globals/ },
+  { file: "src/logic/sendsRequest.ts", text: "export const load = () => new XMLHttpRequest();\n", caughtBy: /'XMLHttpRequest'.*no-restricted-globals/ },
+  { file: "src/logic/opensDatabase.ts", text: 'export const load = () => indexedDB.open("orders");\n', caughtBy: /'indexedDB'.*no-restricted-globals/ },
+  { file: "src/reExports.ts", text: 'export { a } from "./other.ts";\n', caughtBy: /no-restricted-syntax/ },
+  { file: "src/reExportsAll.ts", text: 'export * from "./other.ts";\n', caughtBy: /no-restricted-syntax/ },
+  { file: "src/exportsImportedName.ts", text: 'import { a } from "./other.ts";\n\nexport { a };\n', caughtBy: /no-restricted-syntax/ },
+];
+const RULE_FILE_MISTAKES_IN_REACT = [
+  { file: "src/logic/usesReact.ts", text: 'import { createElement } from "react";\n\nexport const title = () => createElement("h1");\n', caughtBy: /Don't import 'react' here/ },
+  { file: "src/components/UsesFeature.tsx", text: 'import { Cart } from "../features/cart/Cart.tsx";\n\nexport function UsesFeature() {\n  return <Cart />;\n}\n', caughtBy: /Don't import '\S*Cart\.tsx' here/ },
+  { file: "src/components/UsesEntity.tsx", text: 'import { Order } from "../entities/Order.tsx";\n\nexport function UsesEntity() {\n  return <Order />;\n}\n', caughtBy: /Don't import '\S*Order\.tsx' here/ },
+  {
+    file: "src/components/LoadsFeature.tsx",
+    text: 'import { lazy } from "react";\n\nconst Cart = lazy(async () => ({\n  default: (await import("../features/cart/Cart.tsx")).Cart,\n}));\n\nexport function LoadsFeature() {\n  return <Cart />;\n}\n',
+    caughtBy: /Don't import '\S*Cart\.tsx' here/,
+  },
+  { file: "src/entities/UsesFeature.tsx", text: 'import { Cart } from "../features/cart/Cart.tsx";\n\nexport function UsesFeature() {\n  return <Cart />;\n}\n', caughtBy: /Don't import '\S*Cart\.tsx' here/ },
+  { file: "src/features/orders/UsesCart.tsx", text: 'import { Cart } from "../cart/Cart.tsx";\n\nexport function UsesCart() {\n  return <Cart />;\n}\n', caughtBy: /Don't import '\S*Cart\.tsx' here/ },
+  { file: "src/ComponentReExport.tsx", text: 'export { App } from "./App.tsx";\n', caughtBy: /no-restricted-syntax/ },
+  { file: "src/InlineStyle.tsx", text: "export function InlineStyle() {\n  return <p style={{ margin: 0 }}>Hello</p>;\n}\n", caughtBy: /no-restricted-syntax/ },
+  { file: "src/NegativeStyle.tsx", text: "export function NegativeStyle() {\n  return <p style={{ margin: -4 }}>Hello</p>;\n}\n", caughtBy: /no-restricted-syntax/ },
+  { file: "src/TemplateStyle.tsx", text: "export function TemplateStyle() {\n  return <p style={{ margin: `4px` }}>Hello</p>;\n}\n", caughtBy: /no-restricted-syntax/ },
+  {
+    file: "src/CastStyle.tsx",
+    text: 'import type { CSSProperties } from "react";\n\nexport function CastStyle() {\n  return <p style={{ "--gap": 4 } as CSSProperties}>Hello</p>;\n}\n',
+    caughtBy: /no-restricted-syntax/,
+  },
+  { file: "src/hexColor.css", text: "a {\n  color: #123456;\n}\n", caughtBy: /color-no-hex/ },
+  { file: "src/namedColor.css", text: "a {\n  color: red;\n}\n", caughtBy: /color-named/ },
+  { file: "src/colorFunction.css", text: "a {\n  color: rgb(0 0 0);\n}\n", caughtBy: /function-disallowed-list/ },
+  { file: "src/rawToken.css", text: "a {\n  color: var(--raw-white);\n}\n", caughtBy: /declaration-property-value-disallowed-list/ },
+];
 const MISTAKES_IN_A_REACT_PART = [
   {
     what: "a React hook",
@@ -129,6 +175,21 @@ async function checkPart(part, mistakes) {
   }
 }
 
+/** What the linters say about one file: its path on a line, then its problems, indented. */
+const findingsFor = (output, file) =>
+  stripVTControlCharacters(output)
+    .split(/^(?=\S)/m)
+    .filter((block) => block.split("\n", 1)[0].endsWith(file))
+    .join("");
+
+async function checkRuleFileMistakes(part, mistakes) {
+  writeFiles(part.folder, Object.fromEntries(mistakes.map(({ file, text }) => [file, text])));
+  const { passed, output } = await runPartCheck(part, "check-fast.sh");
+  assert.ok(!passed, `${part.folder}: the mistakes against the rule files weren't caught`);
+  for (const { file, caughtBy } of mistakes) assert.match(findingsFor(output, file), caughtBy, `${part.folder}: the mistake in ${file}`);
+  for (const { file } of mistakes) rmSync(at(`${part.folder}/${file}`));
+}
+
 // Made here, so that no key is ever in this repo.
 const fakeKey = `ghp_${randomBytes(18).toString("hex")}`;
 
@@ -175,7 +236,32 @@ function checkHooks() {
   run("git", ["push", "--quiet", "origin", "feat/cart"]);
 }
 
+/** What the checks of the rule files have to let through. */
+const ALLOWED_CODE = {
+  "src/other.ts": "export type Currency = string;\nexport const a = 1;\n",
+  "src/logic/total.ts": 'import type { Currency } from "../other.ts";\n\nexport const format = (amount: number, currency: Currency) =>\n  `${amount.toFixed(2)} ${currency}`;\n',
+  "src/logic/tax/tax.ts": 'import { format } from "../total.ts";\n\nexport const showTax = (amount: number) => format(amount / 5, "EUR");\n',
+  "src/logic/tax/rates/rate.ts": 'import { format } from "../../total.ts";\n\nexport const showRate = (rate: number) => format(rate, "%");\nexport const loadTax = () => import("../tax.ts");\n',
+};
+const ALLOWED_REACT_CODE = {
+  "src/entities/Order.tsx": "export function Order() {\n  return <p>Order 1</p>;\n}\n",
+  "src/features/cart/Cart.tsx": 'import { Bar } from "../../components/Bar.tsx";\nimport { showTax } from "../../logic/tax/tax.ts";\n\nexport function Cart() {\n  return <Bar width={showTax(10).length} />;\n}\n',
+  "src/components/Bar.tsx": "export function Bar({ width }: { width: number }) {\n  return <p style={{ width }}>{width}</p>;\n}\n",
+  // The value is calculated, though the call holds a fixed one.
+  "src/components/Price.tsx": 'export function Price({ digits }: { digits: number }) {\n  const pad = (options: { digits: number; min: number }) =>\n    Math.max(options.digits, options.min);\n  return <p style={{ width: pad({ digits, min: 4 }) }}>{digits}</p>;\n}\n',
+  "src/features/cart/list/CartPage.tsx": 'import { Cart } from "../Cart.tsx";\n\nexport function CartPage() {\n  return <Cart />;\n}\n',
+  "src/features/orders/Orders.tsx": 'import { lazy } from "react";\n\nconst Bar = lazy(async () => ({\n  default: (await import("../../components/Bar.tsx")).Bar,\n}));\n\nexport function Orders() {\n  return <Bar width={10} />;\n}\n',
+};
+
+function writeFiles(folder, files) {
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(at(`${folder}/${file}`)), { recursive: true });
+    writeFileSync(at(`${folder}/${file}`), text);
+  }
+}
+
 async function checkParts() {
+  for (const { folder, kind } of PARTS) writeFiles(folder, { ...ALLOWED_CODE, ...(kind === "react-vite" && ALLOWED_REACT_CODE) });
   // A library's tests may use Node, and its code still may not.
   const library = PARTS.find(({ kind }) => kind === "library");
   writeFileSync(at(`${library.folder}/src/usesNode.test.ts`), `import { existsSync } from "node:fs";\n${TEST_IMPORT}test("runs in Node", () => expect(existsSync(process.cwd())).toBe(true));\n`);
@@ -188,8 +274,12 @@ async function checkParts() {
   const webPart = PARTS.find(({ kind }) => kind === "react-vite");
   const webPartCopy = { ...webPart, folder: `${webPart.folder}-copy` };
   cpSync(at(webPart.folder), at(webPartCopy.folder), { recursive: true });
-  await Promise.all([...PARTS.map((part) => checkPart(part, part.kind === "library" ? [...MISTAKES_IN_ANY_PART, ...MISTAKES_IN_A_LIBRARY] : MISTAKES_IN_ANY_PART)), checkPart(webPartCopy, MISTAKES_IN_A_REACT_PART)]);
+  await Promise.all([
+    ...PARTS.map((part) => checkPart(part, part.kind === "library" ? [...MISTAKES_IN_ANY_PART, ...MISTAKES_IN_A_LIBRARY] : MISTAKES_IN_ANY_PART)),
+    checkPart(webPartCopy, MISTAKES_IN_A_REACT_PART),
+  ]);
   rmSync(at(webPartCopy.folder), { recursive: true });
+  await Promise.all(PARTS.map((part) => checkRuleFileMistakes(part, part.kind === "react-vite" ? [...RULE_FILE_MISTAKES, ...RULE_FILE_MISTAKES_IN_REACT] : RULE_FILE_MISTAKES)));
 }
 
 /** What CI's secret-scan job runs. Each secret is on a branch of its own, so the scan can't find it through another one. */

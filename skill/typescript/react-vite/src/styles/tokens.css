@@ -1,0 +1,15 @@
+:root {
+  /* Raw values. Only the roles below use them. */
+  --raw-gray-900: #1f2328;
+  --raw-white: #fff;
+  --raw-blue-600: #0b57d0;
+
+  /* Roles: what a value is for. A dark mode would change only these. */
+  --color-text: var(--raw-gray-900);
+  --color-background: var(--raw-white);
+  --color-focus: var(--raw-blue-600);
+  --font-text: system-ui, sans-serif;
+
+  /* Each component's own tokens, which point to the roles. */
+  --page-title-color: var(--color-text);
+}

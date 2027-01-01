@@ -63,16 +63,39 @@ Write these before running any copied script. An existing one is extended.
 
 For each part, in its folder:
 
-- **`AGENTS.md`**: what the part does and what it leaves to others; its commands (install, run, `check-fast.sh`, `check-all.sh`); where to look before a change (`ARCHITECTURE.md`, `guidelines/CONVENTIONS.md`, `decisions/`); and only those rules that an agent would otherwise get wrong.
-  - If people see something of the part, one of the rules is to keep business logic separate from display components, unless the plan says otherwise: logic goes in files of its own that never import display code, and display components call it instead of holding it. Once there are several files of each, they go in separate folders.
+- **The rule files,** `AGENTS.md`, `guidelines/CONVENTIONS.md` and, with a display, `guidelines/COMPONENTS.md`: see "Write a part's rule files".
 - **`CLAUDE.md`**: the heading `# CLAUDE.md`, an empty line, then `@AGENTS.md`.
 - **`ARCHITECTURE.md`**: from `documentation/templates/architecture.md`. Describe what this setup creates, not plans. Leave out the sentence about `documentation/ARCHITECTURE.md` if there's no such file.
-- **`guidelines/CONVENTIONS.md`**: the few conventions that the stack's tools don't check, such as where tests go and how files are named.
 - **`decisions/<number>-<slug>.md`**: the choice of stack, with the reasons and the rejected alternatives in the plan's "Choices". Use `documentation/templates/decision-record.md` without its "Affects" line and its comments. The number comes from `scripts/next-number.sh decision`.
 
 Write the plan's other decision records too. One about several parts goes in `documentation/decisions/` and keeps its "Affects" line. Save each record before asking for the next number.
 
 `scripts/check-process.sh` fails when a guide names a file in backticks that doesn't exist. Only `check-fast.sh` and `check-all.sh` may be missing for now. Mention the part's other files in step 2, once they're there.
+
+### Write a part's rule files
+
+Copy the text, so that no rule gets lost, and then adapt it. `cp` overwrites, so first check that none of the files exist. For the part in `apps/shop`:
+
+```bash
+mkdir -p apps/shop/guidelines
+cp <skill>/part-files/AGENTS.template.md apps/shop/AGENTS.md
+cp <skill>/part-files/guidelines/CONVENTIONS.md apps/shop/guidelines/
+cp <skill>/part-files/guidelines/COMPONENTS.md apps/shop/guidelines/   # only for a part with a display
+```
+
+A part has a display when people see an interface that it draws: a web page, a mobile or desktop app, or a library of components for one. A command line tool that prints text has none.
+
+- **Keep every rule that the plan doesn't list as left out.** That the project is still small is never a reason to drop or postpone one. If a rule turns out to have nothing to apply to, add it to the plan's list with the reason, and tell the user.
+- **Write the rules in the technology's own terms:** its words for props and callbacks, its file names, and its usual folders where they differ. An app that isn't built with web technology gets its platform's touch size, and its platform's way to share colors and sizes.
+- **The main screen size** is the one in the plan. If the plan decided on another one than the narrow screen, change every rule that mentions it.
+- **A folder or file that doesn't exist yet** is written without backticks, or in a code block. Use the same folder names in the rules and in the linter's configuration.
+- **Do what each HTML comment says, then delete it.**
+
+Then read the skill's three files again, rule by rule: each one is in the part's files, or in the plan's list. This must print nothing:
+
+```bash
+grep -rn -e '<!--' -e '<Part>' -e '<What this' -e '<How files' apps/shop/AGENTS.md apps/shop/guidelines
+```
 
 ### Fill the gaps
 
@@ -126,6 +149,8 @@ node <skill>/scripts/copy-files.mjs . --typescript react-vite:apps/shop --typesc
 
 Fill `PACKAGE_NAME`, in the root and in each part, with the project's name in lowercase words joined by hyphens. If a root file was skipped because it exists, add what the skill's version in `<skill>/typescript/root/` has and it lacks.
 
+In each part's `eslint.config.js`, `packagesNotInLogic` names the packages that display, store or send data, such as a database client. Add the ones that the part uses.
+
 Then run `npm install`, which creates `package-lock.json`.
 
 ### A part without a preset
@@ -136,6 +161,7 @@ Then, for any stack, set up the tools in the plan's "Choices", following their c
 
 - **Pinned versions:** a lock file, in git, and the language's version in the file its tools read. Correct a generated file that still allows an older version.
 - **Tool configuration:** warnings fail, and type checks are strict and cover the tests. Formatters and linters leave Markdown out, because the process checks read it as text.
+- **Checks of the rule files:** each one that the plan lists, in the linter's configuration. Its message says what to do instead.
 - **One small source file with a test,** so that every check has something to check. Don't start on the app's features.
 - **`check-fast.sh`:** formatting, linting and type checks. It only checks, and never changes a file. It runs them all even when one fails, then fails if any did. Without the installed packages, it says which command installs them.
 - **`check-all.sh`:** `check-fast.sh`, then the tests, then the build if the plan has one. It stops at the first failure.
@@ -147,6 +173,7 @@ Use `<skill>/typescript/server/check-fast.sh` and `check-all.sh` as the model. B
 - Run each part's `check-all.sh`, and once from another folder too. The tests must report how many ran. Many linters print nothing when they pass, so step 4 is what shows that each tool finds the part's files.
 - Start each part that runs, call it as its users would (for a web part, open the page in a browser if you have one, or else request it with `curl`), and stop it. A visible name or title that the preset filled with the part's name becomes the project's.
 - Add the real commands and files to the part's `AGENTS.md` and `ARCHITECTURE.md`, and correct the README and the guides where they differ. If the root `AGENTS.md` or `CLAUDE.md` changed, update the baseline row.
+- In the part's rule files, a rule with an automatic check stays as one line that says it's checked.
 - Run `scripts/check-process.sh`.
 
 ## 3. Turn on the hooks
@@ -189,6 +216,8 @@ Run everything below in `<copy>/project`. After each mistake, undo it with `git 
 In each part, make one mistake for each tool that its two commands run: formatting, each linter, types, a failing test, and the build if there is one. Make them one at a time, each a mistake that only that tool finds. Run `check-fast.sh`, or `check-all.sh` for tests and the build. It must fail, and the output must show that the right tool found this mistake.
 
 For a TypeScript part with a preset, for example: two spaces before a `=` (Prettier), `debugger;` (ESLint), `export const a: number = "1";` (TypeScript), an unknown property in a CSS file (Stylelint), a test that expects `1 + 1` to be 3 (Vitest), and an import in `index.html` of a file that doesn't exist (Vite's build).
+
+Then make one mistake for each check of the rule files that the plan lists, such as a file in the logic folder that imports display code. Create the folder in the copy if it doesn't exist yet.
 
 ### The process checks
 
@@ -393,6 +422,7 @@ Follow `tasks/README.md` § Rules and `documentation/templates/task-section.md`.
 
 - **The MVP becomes `p1` tasks in the plan's order,** each small enough for one PR. The first is usually the LLD of the first feature, in the category `tech`. It also settles the HLD's open questions and its "Decision records" line, and gets the user's approval of the HLD, with an item for each. A later feature that this LLD doesn't cover starts with extending it.
 - **A task that needs another one** has a line `**Blocked by:** § N`, and right after it a line that says why.
+- **The task that introduces server data,** if the plan puts its rules there: its first item is to add the section "Server data" to the part's `guidelines/COMPONENTS.md`. Write the adapted rules out in full as a list under that item, because the skill may not be installed when somebody starts the task.
 - **What can wait is `p3`.** For a part that comes later, the task is to add it with `/project-setup add <the part>`. Don't use `p2` for it: a `p2` technical task would be listed before the MVP's first feature.
 - **A large idea's task** keeps the known pieces and dependencies that the plan lists, and starts with writing its HLD.
 - **A need that the plan lists as unmet** becomes a `p3` task too, since the plan may be deleted.

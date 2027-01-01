@@ -1,3 +1,51 @@
 {
-  "extends": "stylelint-config-standard"
+  "extends": "stylelint-config-standard",
+  "rules": {
+    "color-named": [
+      "never",
+      {
+        "message": "Use a design token from src/styles/tokens.css instead of a raw color"
+      }
+    ],
+    "color-no-hex": [
+      true,
+      {
+        "message": "Use a design token from src/styles/tokens.css instead of a raw color"
+      }
+    ],
+    "function-disallowed-list": [
+      [
+        "rgb",
+        "rgba",
+        "hsl",
+        "hsla",
+        "hwb",
+        "lab",
+        "lch",
+        "oklab",
+        "oklch",
+        "color"
+      ],
+      {
+        "message": "Use a design token from src/styles/tokens.css instead of a raw color"
+      }
+    ],
+    "declaration-property-value-disallowed-list": [
+      { "/.+/": ["/var\\(--raw-/"] },
+      {
+        "message": "Only the roles in src/styles/tokens.css use the raw values"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/styles/tokens.css"],
+      "rules": {
+        "color-named": null,
+        "color-no-hex": null,
+        "function-disallowed-list": null,
+        "declaration-property-value-disallowed-list": null
+      }
+    }
+  ]
 }

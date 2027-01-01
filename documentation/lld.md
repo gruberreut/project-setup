@@ -21,6 +21,7 @@ skill/                  linked to ~/.claude/skills/project-setup
   needs.md              what every part needs, and how to choose tools for it
   scripts/              what the skill runs itself
   project-files/        what's copied into every project
+  part-files/           the rule files of a part, copied into it and adapted
   typescript/           the TypeScript preset
 tests/                  checks on the skill itself
 documentation/          HLD, LLD, decision records
@@ -166,7 +167,7 @@ A final job can wait only for jobs in its own workflow, which is why split workf
 **Fits, with gaps**, if nothing above applies but something is missing:
 
 - **Required for a new part:** the settings file with the scripts that read it, the git hooks, the secret scan, the final CI job, and rules on `main` that require a PR, exactly the check `all-checks-passed`, and no approval. Each existing part also needs its two commands and a CI job with its name, because the hooks and the CI job check cover every part. If the user declines one, the skill stops. A process check or CI run that fails only because one of these is missing counts as that gap, not as a failure. If it reports anything else too, the project doesn't fit.
-- **Optional:** the process decision records, or an existing part without its own guide or architecture page. If a guide names the missing file and `check-doc-paths.mjs` fails because of that, it's required.
+- **Optional:** the process decision records, or an existing part without its own guide or architecture page. If a guide names the missing file and `check-doc-paths.mjs` fails because of that, it's required. An existing part without `guidelines/COMPONENTS.md` or without some of the rules isn't a gap, and isn't changed.
 - **Approved designs without the "Decision records" line** (see "The opening lines of a design"): required if the plan adds or replaces `check-design-docs.mjs`, or if the project's own check already asks for the line, since the checks fail without it. Otherwise it's optional, and a project that declines it keeps its check and its designs as they are.
 
 **Fits**, if nothing is missing.
@@ -199,7 +200,7 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 - **No idea gets lost.** The plan accounts for every idea in the interview and in the folder's documents: each is in a task, or listed as left out with the reason, and the user sees both before approving. Otherwise, a document that's kept can hold large ideas that nothing tracks. The HLD's "Out of scope" keeps the ones left out, since the plan may be deleted. For a new part, this covers only the interview and what the documents say about that part, and the ideas left out go in the task of its first feature.
 - **The MVP becomes `p1` tasks,** small enough for one PR each, with "Blocked by" where one needs another. The first is usually the LLD of the first feature, since design comes before code. What can wait is `p3`.
 - **If the project is past its MVP,** topic 2 asks about the next milestone.
-- **Topic 2 also says how the code will be split:** business logic stays separate from display components, in files or folders depending on the app's size. It's information, not a question, and it's left out for an app that shows people nothing. The guide of each part with a display holds it as a rule, so that later sessions follow it too. There's no lint rule: it couldn't catch the likelier mistake, logic written inside a component.
+- **Topic 2 also says how the code will be split:** business logic stays separate from display components, in a folder of its own from its first file. It's information, not a question, and it's left out for an app that shows people nothing. The part's guide holds it as a rule, so that later sessions follow it too. The TypeScript presets check what the logic folder imports, but no lint rule catches the likelier mistake, logic written inside a component.
 - **The stack is chosen for the long run,** while the parts and features are only the MVP's. The agent names the later need that decides a choice, and any likely one that would force a replacement. If a simpler choice would probably be outgrown, the user hears the trade-off and chooses. If they leave the choice to the agent, it takes the one it recommends for the long run, not the default. If the answer to topic 2 leaves out the long run, the agent asks about it once.
 - **React with Vite fits an app that runs only in the browser,** such as one that people log in to. For public pages that must be found in search or load fast on the first visit, now or in the long run, the agent proposes a framework that renders on the server, such as Next.js or React Router.
 - **The interview ends with a summary that the user confirms.** It lists everything that was chosen: what the app does, the MVP, what can wait and what the app may grow into, each part with its folder, language, framework and build tool, what it stores or connects to, and the names of the project and its repo. It marks each choice that the user didn't make themselves, whether a default or a recommendation, so that none goes unnoticed. The user can change anything, and then gets the corrected summary. Nothing goes on without a clear yes, also when the user pastes the summary of an earlier run.
@@ -218,7 +219,7 @@ One topic at a time. The wording adapts to the app, and anything a document in t
 It holds, in this order:
 
 1. **The project:** what the app does, its parts, and the GitHub repo.
-2. **Choices:** the reason for each part's stack, including the long-run needs; the tool for each need with its reason; and the needs that don't apply, with why.
+2. **Choices:** the reason for each part's stack, including the long-run needs; the tool for each need with its reason; and the needs that don't apply, with why. Then, for each part, every rule of its rule files that's left out, with the reason, and where the rules for server data go, which rules get an automatic check, and which stay in the guide only because the linter can't check them (see "A part's rule files").
 3. **Files:** copied, written or changed. Each file that already exists is marked kept, extended, moved, replaced or deleted. Replaced is for an older version of a process script. Deleted is for an agent's rules for one editor, such as `.cursorrules`, in a new project, once the ones worth keeping are in `AGENTS.md`. If such a file couldn't be restored from git after the setup, the plan says so and offers a copy outside the project. A local commit that was never pushed isn't enough when GitHub's `main` already has commits, because the setup's PR is squashed. The user approves each one.
 4. **GitHub settings** and the first tasks.
 5. **Steps:** the checklist below, each with its "Done when" line.
@@ -262,7 +263,7 @@ If `main` already has commits, step 5 goes through a branch and a PR, which the 
     "extraFiles": ["documentation/ONBOARDING.md"],
     "allowedMissingPaths": [
       {
-        "file": "apps/web/guidelines/COMPONENTS.md",
+        "file": "apps/web/guidelines/CONVENTIONS.md",
         "paths": ["PascalCase.tsx"],
         "reason": "Example of a naming pattern"
       }
@@ -398,6 +399,34 @@ Only GitHub's own actions are used, at a major version. `.nvmrc` holds the Node 
 
 **The throwaway PR** has one mistake in each part. When a part is added, the mistakes are in the new part and in existing parts whose commands or CI job were added. The skill confirms that each part's job and `all-checks-passed` fail, and that GitHub reports the PR as blocked. It never tries to merge.
 
+## A part's rule files
+
+The text is in `skill/part-files/`. It isn't in `project-files/`, because everything there goes in the project's root, and is reported as missing where it isn't copied. The agent copies each file into the part with `cp`, under its real name, then adapts it.
+
+| File | Which parts | What its rules say | Words |
+|---|---|---|---|
+| `AGENTS.md` | Every part | Its commands, and what to read before which change. Fix what lint reports instead of turning the rule off. Business logic goes in the logic folder, which imports nothing that displays, stores or sends data. With a display: one component at a time, each approved | 110, or 180 with a display |
+| `guidelines/CONVENTIONS.md` | Every part | Which layer owns which logic. A shared type is declared once, and nothing is re-exported. Where tests go | 210 |
+| `guidelines/COMPONENTS.md` | A part with a display | Kinds of component, props and state, when to extract one, folders, styles and design tokens, accessibility, tests, approving a component, code splitting, server data | 900, or 1,030 with server data |
+
+**A part has a display** when people see an interface that it draws: a web page, a mobile or desktop app, or a library of components for one. A command line tool that prints text has none. Each new part gets its own files, also when another part has them.
+
+**Adapting them:**
+
+- HTML comments mark what to adapt, and which rules are only for some parts. The agent deletes them, so `grep '<!--'` shows whether anything is left.
+- The rules stay, in the technology's own terms: its words for props and callbacks, its file names, and its usual folders where they differ.
+- **A rule is left out for one of three reasons:** the technology has nothing that it applies to, the plan decided otherwise, or it's about server data that the MVP doesn't use. The size of the project isn't one. The agent then goes through the skill's text again, rule by rule: each is in the part's file or in the plan's list.
+- An app that isn't built with web technology gets its platform's touch size instead of 44px, and its platform's way to share colors and sizes as design tokens.
+- **A folder or file that doesn't exist yet is written without backticks, or in a code block.** Otherwise the doc path check fails. The skill's text follows this, its comments say so, and so does the step that adapts it. The checks and the text use the same folder names.
+
+**Automatic checks, for every part on any stack:** for each rule in the three files, the agent adds a check if the part's own linter can do it without another dependency. The presets bring theirs (see "TypeScript preset"). For a Python API, for example, that means looking in its linter's documentation for a rule about which module may import which. Each check is shown to fail, like any other, and its rule stays in the guide as one line that says it's checked. The plan names the rules that get a check, and those that stay in the guide only because the linter can't check them.
+
+**Each rule has one home,** and the other files point to it. `AGENTS.md` has what matters to any change, `CONVENTIONS.md` what holds for any code, and `COMPONENTS.md` what's only about the display.
+
+**Server data that the MVP doesn't use:** the first item of the task that introduces it is to add the section to the part's `COMPONENTS.md`, with its adapted rules written out as a list under that item. If no task introduces it, the plan says that the rules are left out.
+
+**The main screen size** is the narrow one, unless the user decided otherwise: base styles are for it, and other sizes add to them. If the setup or a later design decides on another one, such as desktop first, every later feature has to follow that. So the decision gets a record, the design's "Decision records" line names it, and the same PR changes the rule in `COMPONENTS.md`. The record holds the reason, and the guideline only the rule.
+
 ## TypeScript preset
 
 The principle is in decision record 0001: prefer stable, mature tools.
@@ -405,29 +434,49 @@ The principle is in decision record 0001: prefer stable, mature tools.
 | Need | Tool |
 |---|---|
 | Formatting | Prettier with its defaults |
-| Linting | ESLint with `typescript-eslint`'s type-aware recommended rules. Any warning fails. React web parts add the rules of React Hooks and React Refresh, and Stylelint, which passes when there's no CSS |
+| Linting | ESLint with `typescript-eslint`'s type-aware recommended rules. Any warning fails. Checks of what the logic folder imports, and that nothing is re-exported, except in a library's public entry file. React web parts add the rules of React Hooks and React Refresh, checks of the component rules, and Stylelint, which passes when there's no CSS |
 | Type checks | TypeScript with one shared strict configuration, which also covers the tests |
 | Tests | Vitest. React web parts add Testing Library and jsdom |
 | Build | Vite for a React web part. A server or library runs from source with `tsx`, as in the original project, so the plan lists its build as not needed yet |
 | Pinned versions | One `package-lock.json`, installed with `npm ci`. `.nvmrc` and `engine-strict` fix the Node version |
 | Running locally | `npm run dev` in each part that runs |
 
-**React with Vite is the only preset for a web part so far.** For another framework, the agent copies only the shared files, and writes the part's own configuration from the framework's current documentation. The part has the same two commands, and every check is shown to fail, as for any other stack. When a framework is used often enough, it gets a preset: a new folder in `skill/typescript/`, which the copy script finds by itself, and a part in the sample project.
+**React with Vite is the only preset for a web part so far.** For another framework, the agent copies only the shared files, and writes the part's own configuration from the framework's current documentation, with the same checks of the rule files where its linter can do them without another dependency. The part has the same two commands, and every check is shown to fail, as for any other stack. When a framework is used often enough, it gets a preset: a new folder in `skill/typescript/`, which the copy script finds by itself, and a part in the sample project.
 
 **Files:**
 
 In `skill/typescript/`: `root/`, one complete folder for each kind of part (`react-vite/`, `server/`, `library/`), and `ci-job.yml`, the job that the agent adds to the workflow for each part.
 
-- **Root:** `package.json` with workspaces, `.npmrc`, `tsconfig.base.json`, `eslint.config.base.js`, `.prettierrc.yaml` and `.prettierignore`.
+- **Root:** `package.json` with workspaces, `.npmrc`, `tsconfig.base.json`, `eslint.config.base.js`, `eslint.rule-files.js`, `.prettierrc.yaml` and `.prettierignore`.
 - **Each part:** `package.json`, `tsconfig.json`, `eslint.config.js`, `check-fast.sh`, `check-all.sh`, and one small source file with a test, so that every check has something to check. A React web part also has a Vite configuration, with a `tsconfig` of its own: it runs in Node, and its types would otherwise let browser code use Node's features. Servers and libraries use Vitest's defaults. A library's code is checked without the types of Node or the browser, so a feature that only one of them has fails the type check. So does one that both have, such as `console` or `fetch`, because TypeScript has no set of types with only those: the library declares what it needs. A library used only by parts that run in Node adds Node's types with one line, and one used only in browsers adds the browser's. Leaving them out is the default because forgetting to add them fails visibly, while forgetting to remove them doesn't. The library's tests have a `tsconfig` of their own with Node's types: checked together, a test that loads them would make them valid in the library's code too.
 
 Prettier runs on each part's folder with one shared configuration. `.prettierrc.yaml` has no options on purpose: it tells editors that the project uses Prettier, and stops Prettier from using a config in a folder above. It's YAML because Prettier doesn't accept a comment in a `.json` config. It's started from the root, because it reads `.prettierignore` only from the folder it runs in. The copied process files are ignored: they must stay identical in every project. So is all Markdown, since the process checks read it as text. The configuration files in the root are formatted by `npm run format`, but no check covers them.
 
 **Tested versions:** Node 26 (the newest long-term version), TypeScript 6.0, ESLint 10, `typescript-eslint` 8, Prettier 3, Vitest 5, Vite 8, Stylelint 18, React 19. The preset's `package.json` files hold the exact versions that passed. Setup takes newer minor and patch versions of them, but never a new major version. TypeScript stays on 6.0, because `typescript-eslint` supports only versions below 6.1.
 
+**The checks of the rule files** need no package beyond the preset's tools. They're in `eslint.rule-files.js`, apart from `eslint.config.base.js`, and hold only for a part whose own `eslint.config.js` uses them. So a new part in a project with an earlier version of the preset gets them without a change to the shared base or to the existing parts: the copy command adds the missing file.
+
+**Where an import leads is checked by a small rule of our own,** in that file. ESLint's `no-restricted-imports` doesn't see `import()`, which the guide recommends for heavy features, and compares only the text of a path, so it can't tell whether `../../total.ts` is still inside the logic folder. The rule works out the path, at any depth. It can't check a name that's put together while the code runs, or a path that starts with an alias, which the preset doesn't have.
+
+For every TypeScript part:
+
+- **The logic folder,** `src/logic/`, can't import Node's own modules or anything outside the folder, and can't use Node's `process`, the network, or the browser's page and storage, also not through `globalThis`. The globals are a list, so a rare one can be missing. Types can be imported from anywhere with `import type`, which is removed before the code runs. `import { type A }` is reported, because it still runs the file. Tests are left out.
+- **Packages that display, store or send data** can't be recognized, so each part names its own in `eslint.config.js`. React's part names React. The agent adds the ones it chose, such as a database client, and the part's `AGENTS.md` says to add later ones in the same change as the package.
+- **Re-exports** are blocked by `no-restricted-syntax`. So is a separate export list, since a re-export can hide in one.
+
+A server and a library need nothing more. A library made only of calculations doesn't need the folder: its type check already rejects the features of Node and the browser in all its code. In any part, a folder that doesn't exist yet has nothing to check, so a new part passes. Logic written outside the folder isn't caught.
+
+For a React web part too:
+
+- **Which component folder may import which:** `components/` can't import from `entities/` or `features/`, `entities/` can't import from `features/`, and one feature can't import from another.
+- **`no-restricted-syntax`:** a `style` prop can't hold a fixed value, such as `4`, `-4` or `"4px"`. A calculated one is allowed, also when the calculation has a fixed value in it. Only an object written in the prop itself is checked.
+- **Stylelint's rules against raw colors,** and against using the raw layer of the tokens, apply everywhere except `src/styles/tokens.css`. The preset starts that file with the three layers, for the few values that the page and its heading use.
+
+The sample project shows that each one catches a mistake.
+
 **Not covered:** accessibility linting. `eslint-plugin-jsx-a11y` was last released in October 2024 and doesn't declare support for ESLint 10. The plan of a project with a web part lists this as an unmet need.
 
-**Left in the original project:** the rules on which folder may import which, the ban on hex colours, Storybook, the coverage thresholds, and everything about its database.
+**Left in the original project:** its own lint rules, Storybook, its design tokens, the coverage thresholds, and everything about its database.
 
 ## Every file, by group
 
@@ -484,13 +533,14 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 | `dot-claude/skills/finish-pr/` | the same | The step about required checks is removed, since the final job replaces it. `is-review-due.mjs` decides whether a harness review is due |
 | `dot-claude/skills/learn-from-feedback/` | the same | The list of checks and guides. Asks whether an improvement would help any project, and opens an issue in the skill's repo if the user agrees |
 | `dot-claude/skills/harness-review/` | the same | The list of files. Compares the process files with the skill's current ones, if the skill is installed. `context-size.md` starts with one baseline row |
+| New | Each part's `AGENTS.md`, `guidelines/CONVENTIONS.md` and, with a display, `guidelines/COMPONENTS.md` | Adapted to the part's technology, instead of gaps: see "A part's rule files" |
 
 ### Written for each project
 
 - `scripts/process-settings.json`, `README.md` if there's none, and `documentation/ARCHITECTURE.md` once several parts share something.
 - `.nvmrc` and `.gitignore`, whatever the stack. An existing `.gitignore` is extended.
 - `.gitleaksignore`, only if old commits have findings the user settled.
-- **Each part:** `AGENTS.md`, with a `CLAUDE.md` that imports it; `ARCHITECTURE.md` from its template; `guidelines/CONVENTIONS.md`; the first record in `decisions/`, on the choice of stack; its two commands; its tool configuration; and its CI job.
+- **Each part:** a `CLAUDE.md` that imports its `AGENTS.md`; `ARCHITECTURE.md` from its template; the first record in `decisions/`, on the choice of stack; its two commands; its tool configuration; and its CI job.
 - **In the first real PR:** `documentation/techDesign/mvp/hld.md` and the task files.
 
 ### Used only by the skill
@@ -536,6 +586,8 @@ The two full throwaway projects from the HLD's "Verified by" follow, with the us
 
 - The three CI jobs pass, and each was shown to fail with a deliberate mistake.
 - Everything in the HLD's "Verified by".
+- In a throwaway project with React and one with another framework, each rule of the skill's text is in the part's files or in the plan's list of rules left out, and no comment is left.
+- In both, an agent that's asked for two components shows the first in the running app and waits before starting the second.
 - A setup continued after stopping in the middle of steps 2, 4 and 7 of the saved plan cleans up what's temporary and finishes.
 - With an older version installed, the skill offers the update. With no network, it goes on.
 - In a throwaway project, the MVP's HLD is taken to its approval, with a decision that reaches beyond the MVP. The agent proposes its record without being asked, and the approved HLD names it.

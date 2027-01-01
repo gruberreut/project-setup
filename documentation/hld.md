@@ -179,6 +179,29 @@ Every HLD and LLD has a line at its top that lists these records, or says that t
 - Only a rule in the agent guide. It's easy to miss at the moment when the design is approved.
 - Asking only when a branch is finished. By then, the user has already approved the design without seeing the question.
 
+### Every part starts with the same rules, in its technology's terms
+
+The skill holds the text of a part's three rule files: `AGENTS.md`, `guidelines/CONVENTIONS.md` and, for a part with a display, `guidelines/COMPONENTS.md`. The agent copies them, and adapts the wording and examples to the part's technology.
+
+- **A rule is left out only when it has nothing to apply to,** such as a rule about a server in an app that has none. That the project is still small is never a reason. The plan lists every rule left out, with the reason.
+- **Rules for server data** are included only if the MVP uses it. Otherwise the task that introduces it holds them, because the skill may not be installed when somebody starts that task.
+- **An automatic check covers a rule** wherever the part's own linter can do it without another dependency, such as which folder may import which. This holds for every part, on any stack. The presets bring their checks, and the agent adds them for other parts.
+
+**Why:** most rules are the same for any technology, and they're cheapest to follow from the first file. Agents that wrote these files themselves left most of the rules out.
+
+**Rejected:**
+- Letting the agent write the rules for each project. The result is thin, and differs each time.
+- Adding rules as the project grows. By then the code already breaks them, and nobody is reminded to add them.
+- One file of component rules for the whole project. Two parts can use different frameworks.
+
+### Components are approved one at a time
+
+The agent builds one component, the user looks at it in the running app and approves it, and only then does the agent start the next. This approval is about the component. A commit still needs its own.
+
+**Why:** a wrong choice is cheapest to correct before the next component builds on it.
+
+**Rejected:** approving all the components of a feature together. The first ones set the pattern for the rest, so a late correction changes them all.
+
 ### TypeScript is a visible default, never a silent one
 
 For each part, the interview says that TypeScript is the default and whether it fits, names realistic alternatives, and asks the user to choose. If another stack fits the app better, the agent says so. The approved plan shows the choice.
@@ -284,8 +307,8 @@ The LLD sorts every file into one of these groups.
 | Group | What's in it |
 |---|---|
 | **Copied as they are** | The scripts for tasks, decision records, design docs and doc paths, with their tests; the doc templates; the secret scanning hook and CI step; the other git hooks; the setup script; the final CI job; and the process decision records |
-| **Copied, with gaps to fill** | The root agent guide, the tasks README, the naming and branch guides, the PR template, and the skills for feedback, harness review and finishing a PR |
-| **Written for each project** | The scripts' settings file, each part's agent guide, guidelines and architecture page, its checks and CI job, the first HLD and the task files |
+| **Copied, with gaps to fill** | The root agent guide, the tasks README, the naming and branch guides, the PR template, the skills for feedback, harness review and finishing a PR, and each part's agent guide and guidelines |
+| **Written for each project** | The scripts' settings file, each part's architecture page, its checks and CI job, the first HLD and the task files |
 | **Used only by the skill** | The prerequisite check, the look at the folder, the fit check, the interview, the plan and its saved checklist, the list of needs, the TypeScript preset, and the test that checks fail |
 
 ## Out of scope
@@ -311,6 +334,8 @@ None. The two raised here, private repos and the gaps in the TypeScript preset, 
 - Two throwaway projects, one with the TypeScript preset and one on a stack that isn't Node. One of them starts from a folder that holds only documentation and a few task files.
 - In both, every check fails when it should, and a first task goes from its task file to a PR by following only the files the skill created.
 - A part added to one of them gets its own guide, guidelines, architecture, decisions, commands and CI job, and the existing parts change only to fill gaps listed in the approved plan.
+- A web part with React and one with another framework each get the rules in their framework's terms. Only the rules that the plan lists are missing.
+- In both, the user approves a first component before the next one is started.
 - With some of the process removed from one of them, but not the basics, the fit check lists the gaps and the plan proposes filling them.
 - An approved design without its line about decision records fails the check. When a part is added to a project with such a design, the plan shows the line to add, and nothing changes before the user approves it.
 - In a codebase without the process, and in a project whose process checks fail, the skill explains why it stops and changes nothing.
