@@ -246,7 +246,7 @@ Step 4 starts by committing the setup. The mistakes are then made in a temporary
 
 If `main` already has commits, step 5 goes through a branch and a PR, which the user merges before step 6.
 
-**Steps for a new part,** all on one branch: start the branch and fill the gaps, create the part, add its CI job, show that each check and hook fails when it should, open the PR, check the rules for `main`, and show with a throwaway PR from the same branch that GitHub blocks a merge. If `main` has no rules, or its rules require other checks, such as one per part, they're created or changed once the PR is open, with the user's OK, before the throwaway PR. The skill first says that other open PRs will be blocked until this one is merged and they're updated from `main`.
+**Steps for a new part,** all on one branch: start the branch and fill the gaps, create the part, add its CI job, show that each check and hook fails when it should, open the PR, and check the rules for `main`. If `main` has no rules, or its rules require other checks, such as one per part, they're created or changed once the PR is open, with the user's OK. The skill first says that other open PRs will be blocked until this one is merged and they're updated from `main`. One more step then shows, with a throwaway PR from the same branch, that GitHub blocks a merge. The plan has this step only if it changes the rules. If they turn out to need a change only after the plan was approved, the step is added with the user's OK to that change.
 
 **Continuing:** the skill first clears "To clean up", then checks the "Done when" line of every ticked step. If one no longer holds, it unticks the step, tells the user, and redoes it. If the user wants something different from the plan, the skill changes the plan and asks for approval before going on.
 
@@ -399,7 +399,7 @@ Only GitHub's own actions are used, at a major version. `.nvmrc` holds the Node 
 
 **Repo settings:** squash merging only, and branches are deleted after merging.
 
-**The throwaway PR** has one mistake in each part. When a part is added, the mistakes are in the new part and in existing parts whose commands or CI job were added. The skill confirms that each part's job and `all-checks-passed` fail, and that GitHub reports the PR as blocked. It never tries to merge.
+**The throwaway PR** has one mistake in each part. When a part is added, it's opened only if the rules on `main` change (the HLD says why), and the mistakes are in the new part and in existing parts whose commands or CI job were added. The skill confirms that each part's job and `all-checks-passed` fail, and that GitHub reports the PR as blocked. It never tries to merge.
 
 ## A part's rule files
 

@@ -262,9 +262,17 @@ Each part has its own CI job. A final job waits for all the others and passes on
 
 For each check, the agent introduces a mistake, confirms that the check fails, and removes the mistake. The result is shown to the user.
 
-The commands and hooks are tested locally. For CI, the agent opens a throwaway PR with a mistake, skipping the hooks for it, confirms that GitHub blocks the merge, then closes the PR and deletes its branch. When a part is added, the throwaway branch starts from that part's branch, so its new CI job is tested too. The secret check is the exception: it's tested only locally, so that not even a fake key is pushed.
+The commands and hooks are tested locally. For CI in a new project, the agent opens a throwaway PR with a mistake, skipping the hooks for it, confirms that GitHub blocks the merge, then closes the PR and deletes its branch. The secret check is the exception: it's tested only locally, so that not even a fake key is pushed.
 
-**Why:** a check that never fails looks the same as one that passes, and the stack-specific checks are new in each project.
+When a part is added, the throwaway PR is opened only if the rules on `main` change. Its branch then starts from that part's branch, so the new CI job is tested too. If the rules are already right, these show most of what it would:
+
+- Each mistake makes the part's own command fail locally, and a script checks that the part's CI job runs exactly that command, can't ignore its failure, and is in the final job's list.
+- The PR that adds the part shows that the new job and the final job run on GitHub and pass.
+- The skill reads the rules on `main`, which must require a PR and the final job.
+
+**Given up:** without the throwaway PR, nobody sees the new part's job fail on GitHub, nor the job of an existing part that lacked one. A check that catches a mistake locally but passes in CI, such as a tool that behaves differently there, goes unnoticed. In a project that the skill didn't set up, the rules are read but not seen to block a merge, and a final job of its own that passes even when another job fails isn't noticed. That's accepted, because there are hardly any such projects: one that the skill set up has its final job, which a throwaway PR already tested.
+
+**Why:** a check that never fails looks the same as one that passes, and the stack-specific checks are new in each project. When a part is added and the rules stay the same, a throwaway PR adds little for its cost: another run of CI to wait for, and a closed PR that the user has to understand.
 
 **Rejected:** pushing the mistake to the first real PR, or to the one that adds the part. The mistake would stay in that PR's commits, and would reach the history of `main` unless the project squashes its PRs.
 
@@ -298,7 +306,7 @@ The skill is built and tested in Claude Code first. Each step says what must be 
 
 **A new part in an existing project**
 
-After the fit check, the same steps on a branch, ending in one PR for the user to review, with a smaller plan: the new part's folder with its guide, guidelines, architecture and decisions, its two commands, its CI job (added to the final job's list), and whatever fills the gaps the fit check found. Existing parts change only to fill gaps listed in the approved plan.
+After the fit check, the same steps on a branch, ending in one PR for the user to review, with a throwaway PR only if the rules on `main` change, and with a smaller plan: the new part's folder with its guide, guidelines, architecture and decisions, its two commands, its CI job (added to the final job's list), and whatever fills the gaps the fit check found. Existing parts change only to fill gaps listed in the approved plan.
 
 ## Reused, extended and new parts
 

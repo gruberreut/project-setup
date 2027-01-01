@@ -16,7 +16,7 @@ Then, on the open PR's branch, run `node scripts/tasks/task-index.mjs`, and note
 In one message:
 
 - The link to the open PR, in a line or two what it holds, and why it's a PR: every change after the setup reaches `main` through one that the user reviews. For a new project, add that merging it doesn't approve the design, which stays a draft until the first task settles it.
-- That the closed PR in GitHub's list, "Don't merge: shows that failing checks block a merge", was the test of the checks, and needs nothing.
+- If the plan has a step for the throwaway PR: that the closed PR in GitHub's list, "Don't merge: shows that failing checks block a merge", was the test of the checks, and needs nothing.
 - Anything the user should know that isn't in the PR, such as a need the plan lists as unmet.
 - How to see the app running, as in "Show how to run it" below.
 - One question: should the saved plan, `project-setup-plan.md`, be deleted? It isn't in git, and nothing uses it from now on. If they keep it, it counts as finished.
