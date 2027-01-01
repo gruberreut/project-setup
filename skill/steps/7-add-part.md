@@ -62,12 +62,17 @@ Look at `git status --short --untracked-files=all` before staging, since the rep
 
 Done when: each introduced mistake was caught, then removed.
 
-Follow the section with the same title, from "Make a temporary copy" on. The part is already committed on its branch, and the copy is made from that commit. Show these:
+Follow the section with the same title, from "Make a temporary copy" on. The part is already committed on its branch, and the copy is made from that commit. Name the new part with `--only`, and each existing part whose commands or CI job step 1 added. Name those made from a preset with `--typescript` too:
 
-- **The new part:** a mistake for each tool in its two commands, one for each check of the rule files that the plan lists, and one that the commit hook blocks.
-- **The new part's CI job:** without its name in `needs`, `scripts/check-process.sh` fails.
-- **In the copy, install and run only** the new part's commands and those of existing parts that step 1 added, not every part's. If one needs a service or a file that git ignores, such as a database or `.env`, ask the user how to provide it, and never copy real credentials.
-- **What step 1 added or replaced:** each process check, hook and existing part's command. The ones that didn't change don't need it.
+```bash
+node <skill>/scripts/try-mistakes.mjs . --only orders --typescript server:apps/orders
+```
+
+- **Parts without a preset** need your own mistakes: see "Choose the mistakes for other tools".
+- **If a part needs a service or a file that git ignores,** such as a database or `.env`, ask the user how to provide it, and put the command for it in `install`. Never copy real credentials.
+- **The script always tries the process checks and the hooks,** and that a CI job missing from `needs` is reported. What it says about a project's own hook or check that step 1 didn't change may need no fix.
+
+It's done when the script says "Every mistake that was tried was caught", and the parts it lists as left out are the ones that step 1 didn't change. If no part is left out, it says "Every mistake was caught".
 
 ## 5. Open the PR
 

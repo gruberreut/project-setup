@@ -198,61 +198,56 @@ Tasks: none — this sets up the project; its first tasks come in the next PR
 
 ### Make a temporary copy
 
-Every mistake is made in a copy outside the project. Its `origin` is a local repo that stands in for GitHub, so nothing in it can reach GitHub. Run `mktemp -d`, and use the folder it prints as `<copy>`. Before going on, add to "To clean up": "The folder `<copy>`, with every mistake made in step 4". Put nothing else in it.
+A script makes the copy from the last commit, makes one mistake after another in it, and deletes it, so the copy needs no bullet in "To clean up". Nothing in it can reach GitHub. You don't need to read the script. Name every part that has a preset, as in step 2. Give the command 10 minutes, since it installs the packages and runs the checks many times:
 
 ```bash
-git clone --quiet --bare . <copy>/github.git
-git -C <copy>/github.git update-ref refs/heads/main "$(git rev-parse HEAD)"
-git -C <copy>/github.git symbolic-ref HEAD refs/heads/main
-git clone --quiet <copy>/github.git <copy>/project
+node <skill>/scripts/try-mistakes.mjs . --typescript react-vite:apps/shop --typescript library:packages/prices
 ```
 
-In `<copy>/project`, run `scripts/setup.sh` and install each part's packages. Then run every `check-all.sh` and `scripts/check-process.sh`. They must pass, or a later failure proves nothing.
+It first checks that everything passes without a mistake, or a failure would prove nothing. Then it tries:
 
-Run everything below in `<copy>/project`. After each mistake, undo it with `git reset --quiet --hard && git clean -fdq`.
+- **The parts with a preset:** a mistake for each of the preset's tools, and for each of its checks of the rule files.
+- **The process checks:** a mistake for each.
+- **The commit hook:** a fake key, a guide that names a missing file, and a mistake in each part.
+- **The push hook:** a push to `main`, a badly named branch, a branch without a task file, and a push that has to go through.
 
-### The parts' checks
+`--only <part>` runs only that part's commands, and can be repeated. The script then lists the parts that it left out, and doesn't say "Every mistake was caught". The reminders in `.claude/settings.json` aren't tried, since they block nothing.
 
-In each part, make one mistake for each tool that its two commands run: formatting, each linter, types, a failing test, and the build if there is one. Make them one at a time, each a mistake that only that tool finds. Run `check-fast.sh`, or `check-all.sh` for tests and the build. It must fail, and the output must show that the right tool found this mistake.
+### Choose the mistakes for other tools
 
-For a TypeScript part with a preset, for example: two spaces before a `=` (Prettier), `debugger;` (ESLint), `export const a: number = "1";` (TypeScript), an unknown property in a CSS file (Stylelint), a test that expects `1 + 1` to be 3 (Vitest), and an import in `index.html` of a file that doesn't exist (Vite's build).
+The script doesn't know the mistakes for a part without a preset, or for a tool or check that you added to a preset. Choose one for each tool that the part's two commands run: formatting, each linter, types, a failing test, and the build if there is one. Add one for each check of the rule files that the plan lists, such as a file in the logic folder that imports display code. Each is a mistake that only that tool finds. Write them all in `project-setup-mistakes.json`, in the project's root, and never commit it. First add to "To clean up": "The file `project-setup-mistakes.json`". For example:
 
-Then make one mistake for each check of the rule files that the plan lists, such as a file in the logic folder that imports display code. Create the folder in the copy if it doesn't exist yet.
+```json
+{
+  "install": ["uv sync --directory apps/api"],
+  "mistakes": [
+    { "part": "api", "what": "the linter", "file": "src/mistake.py", "text": "import os\n", "command": "check-fast.sh", "caughtBy": "F401" }
+  ]
+}
+```
 
-### The process checks
+- **`install`**: the commands that install the parts' packages, run from the root of the copy. Leave out npm packages with a lock file, which the script installs itself.
+- **`file`**: the path in the part's folder. **`text`**: the whole file. It replaces a file that exists.
+- **`command`**: `check-fast.sh`, or `check-all.sh` for tests and the build.
+- **`caughtBy`**: text that this tool prints about this mistake, and that isn't printed without it. Name a file without its folder, since paths can look different in the copy.
 
-Make one mistake for each: name a missing file in backticks in `AGENTS.md`, delete the "Status" line of a decision record, add `tasks/tech/mistake.md`, add `documentation/techDesign/mistake/hld.md` with only a heading on line 1 and `Status: approved` on line 5, and remove a part's name from `needs` in the workflow. `scripts/check-process.sh` must report all five, and for the design both the "Tracked in" and the "Decision records" line.
-
-The reminders in `.claude/settings.json` aren't part of this step, since they block nothing.
-
-### The commit hook
-
-Stage each mistake with `git add --all` and try to commit it. The hook must block each one, for the right reason:
-
-- A mistake in each part that its `check-fast.sh` finds.
-- A guide that names a missing file.
-- A fake key, made when it's needed. Never write a key in a file outside the copy, or push one anywhere, even a fake one:
-
-  ```bash
-  node -e 'console.log(`token = "ghp_${require("node:crypto").randomBytes(18).toString("hex")}"`)' > fake-key.txt
-  ```
-
-### The push hook
+Never use a real or fake key as a mistake: the script makes its own. Then give the file to the same command, with the options above for the parts that have a preset:
 
 ```bash
-git switch --quiet -c wrong-name
-git commit --quiet --allow-empty -m "Try the push hook"
-git push origin HEAD:main                 # blocked: main changes only through a PR
-git push origin wrong-name                # blocked: the branch's name
-git branch -m test/push-hook
-git push origin test/push-hook            # blocked: no task file
-git commit --quiet --allow-empty -m "Tasks: none — only a trial"
-git push origin test/push-hook            # goes through
+node <skill>/scripts/try-mistakes.mjs . --typescript react-vite:apps/shop --own-mistakes project-setup-mistakes.json
 ```
 
 ### Finish
 
-If something wasn't caught, fix it in the project, commit the fix, and test that check again in a new copy. Then delete `<copy>` and its bullet. In the project, `git status --short` must print nothing.
+The script says "Every mistake was caught" when nothing is left to do. Otherwise:
+
+- **"NOT CAUGHT":** fix the check, the hook or your own mistake, not the script. Commit a fix in the project, and run the script again. Only a mistake against a rule that the plan leaves out needs no fix.
+- **"Still to try":** choose those mistakes, as above.
+- **"Skipped":** check that each reason fits the plan.
+- **"What … runs that this script has no mistakes for":** compare these lines with the mistakes that you gave. Add one for each tool that has none, and run the script again, also if it says that every mistake was caught.
+- **It stopped with an error:** nothing is shown yet. Fix the cause and run it again.
+
+Then delete `project-setup-mistakes.json` and its bullet, if you wrote it. In the project, `git status --short` must print nothing. Tell the user in a sentence or two what was tried and what was skipped.
 
 ## 5. Push the setup to GitHub
 

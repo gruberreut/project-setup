@@ -242,7 +242,11 @@ It holds, in this order:
 
 The workflow is written in step 1, because the agent guide mentions it and each part needs a job in it. Its jobs only call the parts' commands, so it doesn't need them to exist yet. A missing workflow therefore always fails the CI job check.
 
-Step 4 starts by committing the setup. The mistakes are then made in a temporary copy of the project, so none of them can end up in it. The copy's `origin` is a local repo that stands in for GitHub, since the push hook's task check needs an `origin/main` to compare with.
+Step 4 starts by committing the setup. `try-mistakes.mjs` then makes the mistakes in a temporary copy of the project, so none of them can end up in it, and deletes the copy. The copy's `origin` is a local repo that stands in for GitHub, since the push hook's task check needs an `origin/main` to compare with. Making each mistake by hand took the agent many turns.
+
+- **The script knows the mistakes** for the TypeScript preset, the process checks and the hooks. The preset's are in `preset-mistakes.mjs`. The agent names the parts that have a preset, as for `copy-files.mjs`: guessing it from the files could hide a tool that's missing.
+- **For any other tool, the agent chooses the mistake** and gives it to the script in a temporary JSON file, with the text that shows that the right tool found it.
+- **It succeeds only if every mistake was caught for the right reason.** It first runs everything without a mistake, and stops if something fails. A missing mistake, a check that the project lacks, a part that `--only` leaves out and a command that couldn't run are each reported. It can't tell which tools an unknown command runs, so it prints those commands next to the mistakes that the agent gave, for the agent to compare.
 
 If `main` already has commits, step 5 goes through a branch and a PR, which the user merges before step 6.
 
@@ -547,7 +551,7 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 
 ### Used only by the skill
 
-`SKILL.md`, `steps/`, `scripts/` (`check-for-update.sh`, `check-prerequisites.sh`, `look-at-folder.mjs`, `check-task-files.mjs`, `copy-files.mjs`), the list of needs in `needs.md`, and `typescript/`, whose files are copied only for TypeScript parts.
+`SKILL.md`, `steps/`, `scripts/` (`check-for-update.sh`, `check-prerequisites.sh`, `look-at-folder.mjs`, `check-task-files.mjs`, `copy-files.mjs`, `try-mistakes.mjs`, `preset-mistakes.mjs`), the list of needs in `needs.md`, and `typescript/`, whose files are copied only for TypeScript parts.
 
 ### Not shipped
 
@@ -560,7 +564,7 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 | Job | What it checks |
 |---|---|
 | `script-tests` | The tests of every script, copied or not |
-| `sample-project` | Copies the files into an empty folder with example settings and a TypeScript part of each kind, and installs the newest versions that the preset allows, as a real setup does. Then runs `setup.sh`, `check-process.sh` and each `check-all.sh`, and confirms that each tool catches a mistake and that the hooks block a fake key, a badly named branch and a push to `main`. The fake key is generated during the test, so it's never in this repo |
+| `sample-project` | Copies the files into an empty folder with example settings and a TypeScript part of each kind, and installs the newest versions that the preset allows, as a real setup does. Then runs `setup.sh`, `check-process.sh` and, with `try-mistakes.mjs`, each `check-all.sh`, every mistake that the script knows and the hooks. It also tries what a real setup doesn't need, such as settings that hide a key from the secret scan. The fake key is generated during the test, so it's never in this repo |
 | `leftovers` | Fails if a shipped file holds a name from the original project or one of its part folders, or a task number (`§` and a digit). Test files may use task numbers, since they test them |
 
 **CI can't test** the interview, the plan or what the agent writes. The throwaway projects do.
