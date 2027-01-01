@@ -21,6 +21,6 @@ Keep the line below and answer it: "yes", with the flows and devices checked, or
 
 <!-- Only interactions that changed the PR, one short line each.
 Author corrections (including to this description), kept apart from slips the agent caught itself.
-End each correction or slip with what it led to: → check: <file>, → guide: <file>, → rule: <file:line> (an existing rule broken, nothing added), → task § N, or → one-off.
+End each correction or slip with what it led to, as a tag from `.claude/skills/learn-from-feedback/SKILL.md` § Record the outcome.
 Questions asked to understand the code aren't recorded, and prompts aren't quoted. -->
 

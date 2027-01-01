@@ -4,6 +4,7 @@
 // Usage: node look-at-folder.mjs <folder>
 //   Prints JSON. Each fact has an answer, "yes", "no" or "unknown", and what it's
 //   based on. Most facts about GitHub are there only when a repo is connected.
+//   "stopReasons" lists what rules the folder or its repo out, whatever its path.
 import "../project-files/scripts/require-node-version.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
@@ -211,7 +212,7 @@ function findGitHubRepo(folder, isRepo) {
     const url = git(folder, "remote", "get-url", remote).trim();
     const repo = parseGitHubRepo(url, resolveSshHost);
     const basis = `The remote ${remote} is ${hideLogin(url)}`;
-    return repo ? { isConnected: yes(basis), repo } : { isConnected: no(`${basis}, which isn't a repo on github.com`) };
+    return repo ? { isConnected: yes(basis), repo } : { isConnected: no(`${basis}, which isn't a repo on github.com`), isOnAnotherHost: true };
   } catch (error) {
     return { isConnected: unknown(explainFailure("git", error)) };
   }
@@ -253,6 +254,41 @@ function lookAtGitHub(folder, isRepo) {
   };
 }
 
+/**
+ * What rules the folder or its repo out, both for a new project and for a new part.
+ * Missing admin rights aren't here, since they only stop a new project.
+ * @returns [{ found, why, whatTheUserCanDo }]
+ */
+export function findStopReasons(git, gitHub) {
+  // GitHub's facts can only repeat that git can't use the repo.
+  const gitProblem = [git.isRepo, git.hasCommits].find(({ answer }) => answer === "unknown");
+  if (gitProblem) return [{ found: gitProblem.basis, why: "Git can't use the folder's repo", whatTheUserCanDo: "Repair it, or start in a new clone" }];
+  if (gitHub.isOnAnotherHost) {
+    return [
+      {
+        found: gitHub.isConnected.basis,
+        why: "The skill works only with GitHub, where it creates PRs, checks and rules",
+        whatTheUserCanDo: "Move the project to a public GitHub repo and point origin to it, or set the project up without this skill",
+      },
+    ];
+  }
+  if (gitHub.isPrivate?.answer === "unknown") {
+    return [{ found: gitHub.isPrivate.basis, why: "GitHub couldn't be asked about the repo", whatTheUserCanDo: "Check the connection, the repo's address and their access to it, then try again" }];
+  }
+  const reasons = [];
+  if (gitHub.isPrivate?.answer === "yes") {
+    reasons.push({
+      found: gitHub.isPrivate.basis,
+      why: "The skill supports only public repos, since a free GitHub account can't require checks on a private one",
+      whatTheUserCanDo: "Make it public in its settings on GitHub. Everyone can then read every file and every old commit, so they must first check these for secrets and anything private",
+    });
+  }
+  if (gitHub.defaultBranchIsMain?.answer === "no") {
+    reasons.push({ found: gitHub.defaultBranchIsMain.basis, why: "The skill supports only repos whose default branch is main", whatTheUserCanDo: "Rename the branch in the repo's settings on GitHub" });
+  }
+  return reasons;
+}
+
 export function lookAtFolder(folder) {
   const realFolder = realpathSync(folder);
   const gitFacts = lookAtGit(realFolder);
@@ -262,7 +298,8 @@ export function lookAtFolder(folder) {
   } catch (error) {
     applicationCode = unknown(`The files can't be listed: ${explainFailure("git", error)}`);
   }
-  return { folder: realFolder, unfinishedSetup: readPlan(realFolder), applicationCode, git: gitFacts, gitHub: lookAtGitHub(realFolder, gitFacts.isRepo) };
+  const gitHub = lookAtGitHub(realFolder, gitFacts.isRepo);
+  return { folder: realFolder, unfinishedSetup: readPlan(realFolder), stopReasons: findStopReasons(gitFacts, gitHub), applicationCode, git: gitFacts, gitHub };
 }
 
 function main() {

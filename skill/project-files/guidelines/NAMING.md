@@ -1,6 +1,6 @@
 # Naming
 
-Examples for the rules in `AGENTS.md` § Names in code.
+The rules for names, with examples. `AGENTS.md` § Names in code has the short version.
 
 - **A function or constant is named for what it does or is for:** `recordOrderMerge(cache, fromId, toId)`, not `mergesFor(cache)`, which reads as "merge the cache"; `STABLE_EMPTY_ORDERS_WHILE_LOADING`, not `NO_ORDERS`.
 - **A result or status names what happened, from the caller's side:** `{ status: "not_created", reason: "list_not_loaded" }`, not `"not_ready"`, which doesn't say whether the call succeeded, failed or is still pending.

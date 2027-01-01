@@ -41,7 +41,7 @@ Claude Code supports a link to a skill folder and reads `SKILL.md` from its targ
 
 **Text after the command** says what the user wants, such as `/project-setup add a mobile app`. It's free text, so nobody has to know the word "part", and `argument-hint` shows an example while the user types. The folder still decides which path is followed, and the text saves the interview a question. Without application code, the skill says that there's nothing to add to yet, and asks whether the application is in a GitHub repo, or whether to set up a new project. A setup that didn't finish is finished first, without the request. A feature of an existing part is a normal task: the skill says so and stops.
 
-**The files in `steps/`:** `1-check-version.md`, `2-check-prerequisites.md`, `3-look-at-folder.md`, `4-interview.md`, `5-check-dependencies.md`, `6-plan.md` and `8-finish.md`. Step 7 has one file for each path, `7-set-up-project.md` and `7-add-part.md`. `continue-setup.md` continues a saved plan, and `fit-check.md` checks a project that has code. `SKILL.md` gives the skill's folder through `${CLAUDE_SKILL_DIR}`, which Claude Code fills in only there, so the other files write `<skill>`.
+**The files in `steps/`:** `1-check-version.md`, `2-check-prerequisites.md`, `3-look-at-folder.md`, `4-interview.md`, `5-check-dependencies.md`, `6-plan.md` and `8-finish.md`. Step 7 has one file for each path, `7-set-up-project.md` and `7-add-part.md`. `continue-setup.md` continues a saved plan, and `fit-check.md` checks a project that has code. Two files hold rare cases, so that other setups don't read them: `connect-repo.md`, for a repo that the folder isn't connected to or doesn't have the commits of, and `check-old-commits.md`, for secrets in old commits. `SKILL.md` gives the skill's folder through `${CLAUDE_SKILL_DIR}`, which Claude Code fills in only there, so the other files write `<skill>`.
 
 **Copying** is done by `skill/scripts/copy-files.mjs`, so the agent never retypes a file:
 
@@ -118,6 +118,8 @@ A chosen stack may need more, or a newer Node. Step 5 checks that before the pla
 1. **`project-setup-plan.md` exists with an unticked step:** offer to continue.
 2. **No application code:** set up a new project. Documents, task files, a README, a license or an empty git repo don't count as code. When it's unclear, the agent asks.
 3. **Code:** run the fit check.
+
+**What stops the skill on any path** is decided by the script too. `stopReasons` gives what was found, why it stops the skill and what the user can do, so the agent doesn't work it out from the facts. Admin rights aren't in it, because they only stop a new project.
 
 How the script decides:
 
