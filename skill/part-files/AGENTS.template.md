@@ -17,7 +17,7 @@
 ## Rules
 
 - **`check-fast.sh` passes before work is done,** with no warnings. Fix what it reports instead of turning the rule off. If the rule doesn't fit, ask the user.
-- **Business logic goes in the logic folder,** from its first file. It imports nothing that displays, stores or sends data. Other code calls it, and doesn't hold such rules itself. <!-- If the linter checks this, say so. If the whole part is logic, such as a library of calculations, the rule holds for all its files -->
+- **Business logic goes in the logic folder,** from its first file. It imports nothing that displays, stores or sends data. Other code calls it, and doesn't hold such rules itself. A new package that displays, stores or sends data goes in `packagesNotInLogic` in `eslint.config.js`, in the same change. <!-- That sentence is for a part whose linter has that list: name another linter's own, or leave it out. If the linter checks this rule, say so. If the whole part is logic, such as a library of calculations, the rule holds for all its files -->
 
 <!-- The rest is only for a part with a display -->
 - **Build one component at a time.** Ask the user to look at it in the running app, and start the next one only after they approve it. How: `guidelines/COMPONENTS.md` § Approving a component.

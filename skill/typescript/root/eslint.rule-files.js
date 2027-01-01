@@ -22,11 +22,6 @@ const importedName = ({ source }) => {
   return typeof source?.value === "string" ? source.value : undefined;
 };
 
-const importsOnlyTypes = ({ importKind, specifiers = [] }) =>
-  importKind === "type" ||
-  (specifiers.length > 0 &&
-    specifiers.every((specifier) => specifier.importKind === "type"));
-
 /** Checks each import of a file. ESLint's no-restricted-imports doesn't see import(), and can't tell where a path leads. */
 const checkImports = (isForbidden) => ({
   meta: { type: "problem", schema: false },
@@ -38,7 +33,9 @@ const checkImports = (isForbidden) => ({
       const file = name.startsWith(".")
         ? path.resolve(path.dirname(context.filename), name)
         : undefined;
-      if (isForbidden({ node, name, file }, options))
+      if (
+        isForbidden({ node, name, file, importer: context.filename }, options)
+      )
         context.report({
           node,
           message: `Don't import '${name}' here. ${options.message}`,
@@ -54,10 +51,16 @@ const plugin = {
       ({ file }, { folders }) =>
         file !== undefined && folders.some((folder) => isInside(folder, file)),
     ),
+    "no-imports-between": checkImports(({ file, importer }, { folder }) => {
+      if (file === undefined || !isInside(folder, file)) return false;
+      const ownFolder = path.relative(folder, importer).split(path.sep)[0];
+      return !isInside(path.join(folder, ownFolder), file);
+    }),
     "logic-imports": checkImports(
       ({ node, name, file }, { folder, packages }) => {
-        // Types can come from anywhere, since they can't run anything.
-        if (importsOnlyTypes(node)) return false;
+        // Types can come from anywhere, since `import type` is removed before the code runs.
+        // `import { type A }` isn't: it still runs the file that it names.
+        if (node.importKind === "type") return false;
         if (file !== undefined) return !isInside(folder, file);
         return (
           isBuiltin(name) ||
@@ -87,8 +90,32 @@ export const noImportsFrom = (partFolder, folders, message) => ({
   },
 });
 
+/**
+ * Stops the folders inside the given one from importing each other.
+ * @param {string} partFolder the part's absolute path
+ * @param {string} folder the folder that holds them, such as src/features
+ * @param {string} message what to do instead
+ */
+export const noImportsBetween = (partFolder, folder, message) => ({
+  plugins: { "rule-files": plugin },
+  rules: {
+    "rule-files/no-imports-between": [
+      "error",
+      { folder: path.join(partFolder, folder), message },
+    ],
+  },
+});
+
 const LOGIC_MESSAGE =
-  "Business logic doesn't display, store or send data. Let the code that calls it do that, and pass in what it needs.";
+  "Business logic doesn't display, store or send data. Let the code that calls it do that, and pass in what it needs. A type needs `import type`.";
+
+/** Ways to reach the network, the page, the browser's storage or Node, also through the global object. */
+const GLOBALS_NOT_IN_LOGIC = [
+  ...["fetch", "XMLHttpRequest", "WebSocket", "EventSource"],
+  ...["window", "document", "navigator", "location", "history"],
+  ...["localStorage", "sessionStorage", "indexedDB", "caches"],
+  ...["process", "globalThis", "global", "self"],
+];
 
 /**
  * The checks that every part shares.
@@ -120,14 +147,10 @@ export const createRuleFileChecks = (
         ],
         "no-restricted-globals": [
           "error",
-          ...[
-            "fetch",
-            "process",
-            "window",
-            "document",
-            "localStorage",
-            "sessionStorage",
-          ].map((name) => ({ name, message: LOGIC_MESSAGE })),
+          ...GLOBALS_NOT_IN_LOGIC.map((name) => ({
+            name,
+            message: LOGIC_MESSAGE,
+          })),
         ],
       },
     },

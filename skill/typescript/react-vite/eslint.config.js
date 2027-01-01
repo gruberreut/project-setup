@@ -5,6 +5,7 @@ import { createBaseConfig } from "../../eslint.config.base.js";
 import {
   createRuleFileChecks,
   NO_RE_EXPORTS,
+  noImportsBetween,
   noImportsFrom,
 } from "../../eslint.rule-files.js";
 
@@ -49,6 +50,14 @@ export default defineConfig([
       import.meta.dirname,
       ["src/features"],
       "Several features use what's in entities, so it can't depend on one. Move what they share to entities.",
+    ),
+  },
+  {
+    files: ["src/features/**/*.{ts,tsx}"],
+    ...noImportsBetween(
+      import.meta.dirname,
+      "src/features",
+      "Only one feature uses what's in its folder. Move what several share to entities, or to components if it knows nothing about the app's data.",
     ),
   },
 ]);

@@ -460,15 +460,15 @@ Prettier runs on each part's folder with one shared configuration. `.prettierrc.
 
 For every TypeScript part:
 
-- **The logic folder,** `src/logic/`, can't import Node's own modules or anything outside the folder, and can't use `fetch`, `process` or the browser's page and storage. Types can be imported from anywhere, since they can't run anything. Tests are left out.
-- **Packages that display, store or send data** can't be recognized, so each part names its own in `eslint.config.js`. React's part names React. The agent adds the ones it chose, such as a database client, and later ones are added with the package.
+- **The logic folder,** `src/logic/`, can't import Node's own modules or anything outside the folder, and can't use Node's `process`, the network, or the browser's page and storage, also not through `globalThis`. The globals are a list, so a rare one can be missing. Types can be imported from anywhere with `import type`, which is removed before the code runs. `import { type A }` is reported, because it still runs the file. Tests are left out.
+- **Packages that display, store or send data** can't be recognized, so each part names its own in `eslint.config.js`. React's part names React. The agent adds the ones it chose, such as a database client, and the part's `AGENTS.md` says to add later ones in the same change as the package.
 - **Re-exports** are blocked by `no-restricted-syntax`. So is a separate export list, since a re-export can hide in one.
 
 A server and a library need nothing more. A library made only of calculations doesn't need the folder: its type check already rejects the features of Node and the browser in all its code. In any part, a folder that doesn't exist yet has nothing to check, so a new part passes. Logic written outside the folder isn't caught.
 
 For a React web part too:
 
-- **Which component folder may import which:** `components/` can't import from `entities/` or `features/`, and `entities/` can't import from `features/`.
+- **Which component folder may import which:** `components/` can't import from `entities/` or `features/`, `entities/` can't import from `features/`, and one feature can't import from another.
 - **`no-restricted-syntax`:** a `style` prop can't hold a fixed value, such as `4`, `-4` or `"4px"`. A calculated one is allowed, also when the calculation has a fixed value in it. Only an object written in the prop itself is checked.
 - **Stylelint's rules against raw colors,** and against using the raw layer of the tokens, apply everywhere except `src/styles/tokens.css`. The preset starts that file with the three layers, for the few values that the page and its heading use.
 

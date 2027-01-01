@@ -67,6 +67,10 @@ const RULE_FILE_MISTAKES = [
   { file: "src/logic/loadsFromOutside.ts", text: 'export const load = () => import("../other.ts");\n', caughtBy: /Don't import '\.\.\/other\.ts' here/ },
   { file: "src/logic/loadsNode.ts", text: "export const load = () => import(`node:os`);\n", caughtBy: /Don't import 'node:os' here/ },
   { file: "src/logic/sendsData.ts", text: 'export const load = () => fetch("/orders");\n', caughtBy: /no-restricted-globals/ },
+  { file: "src/logic/runsFileForType.ts", text: 'import { type Currency } from "../other.ts";\n\nexport const show = (currency: Currency) => currency;\n', caughtBy: /Don't import '\.\.\/other\.ts' here/ },
+  { file: "src/logic/sendsThroughGlobal.ts", text: 'export const load = () => globalThis.fetch("/orders");\n', caughtBy: /'globalThis'.*no-restricted-globals/ },
+  { file: "src/logic/sendsRequest.ts", text: "export const load = () => new XMLHttpRequest();\n", caughtBy: /'XMLHttpRequest'.*no-restricted-globals/ },
+  { file: "src/logic/opensDatabase.ts", text: 'export const load = () => indexedDB.open("orders");\n', caughtBy: /'indexedDB'.*no-restricted-globals/ },
   { file: "src/reExports.ts", text: 'export { a } from "./other.ts";\n', caughtBy: /no-restricted-syntax/ },
   { file: "src/reExportsAll.ts", text: 'export * from "./other.ts";\n', caughtBy: /no-restricted-syntax/ },
   { file: "src/exportsImportedName.ts", text: 'import { a } from "./other.ts";\n\nexport { a };\n', caughtBy: /no-restricted-syntax/ },
@@ -81,6 +85,7 @@ const RULE_FILE_MISTAKES_IN_REACT = [
     caughtBy: /Don't import '\S*Cart\.tsx' here/,
   },
   { file: "src/entities/UsesFeature.tsx", text: 'import { Cart } from "../features/cart/Cart.tsx";\n\nexport function UsesFeature() {\n  return <Cart />;\n}\n', caughtBy: /Don't import '\S*Cart\.tsx' here/ },
+  { file: "src/features/orders/UsesCart.tsx", text: 'import { Cart } from "../cart/Cart.tsx";\n\nexport function UsesCart() {\n  return <Cart />;\n}\n', caughtBy: /Don't import '\S*Cart\.tsx' here/ },
   { file: "src/ComponentReExport.tsx", text: 'export { App } from "./App.tsx";\n', caughtBy: /no-restricted-syntax/ },
   { file: "src/InlineStyle.tsx", text: "export function InlineStyle() {\n  return <p style={{ margin: 0 }}>Hello</p>;\n}\n", caughtBy: /no-restricted-syntax/ },
   { file: "src/NegativeStyle.tsx", text: "export function NegativeStyle() {\n  return <p style={{ margin: -4 }}>Hello</p>;\n}\n", caughtBy: /no-restricted-syntax/ },
@@ -244,6 +249,7 @@ const ALLOWED_REACT_CODE = {
   "src/components/Bar.tsx": "export function Bar({ width }: { width: number }) {\n  return <p style={{ width }}>{width}</p>;\n}\n",
   // The value is calculated, though the call holds a fixed one.
   "src/components/Price.tsx": 'export function Price({ digits }: { digits: number }) {\n  const pad = (options: { digits: number; min: number }) =>\n    Math.max(options.digits, options.min);\n  return <p style={{ width: pad({ digits, min: 4 }) }}>{digits}</p>;\n}\n',
+  "src/features/cart/list/CartPage.tsx": 'import { Cart } from "../Cart.tsx";\n\nexport function CartPage() {\n  return <Cart />;\n}\n',
   "src/features/orders/Orders.tsx": 'import { lazy } from "react";\n\nconst Bar = lazy(async () => ({\n  default: (await import("../../components/Bar.tsx")).Bar,\n}));\n\nexport function Orders() {\n  return <Bar width={10} />;\n}\n',
 };
 
