@@ -7,12 +7,12 @@
 // Usage: node tests/check-sample-project.mjs [--keep]
 //   --keep  don't delete the project, and print where it is
 import assert from "node:assert/strict";
-import { execFile, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { promisify, stripVTControlCharacters } from "node:util";
+import { LIBRARY_ADVICE } from "../skill/scripts/preset-mistakes.mjs";
 
 const PARTS = [
   { name: "shop", folder: "apps/shop", kind: "react-vite" },
@@ -20,6 +20,7 @@ const PARTS = [
   { name: "prices", folder: "packages/prices", kind: "library" },
 ];
 const CI_JOB = readFileSync(path.join(import.meta.dirname, "../skill/typescript/ci-job.yml"), "utf8").trimEnd();
+const TRY_MISTAKES = path.join(import.meta.dirname, "../skill/scripts/try-mistakes.mjs");
 const COPY_FILES = path.join(import.meta.dirname, "../skill/scripts/copy-files.mjs");
 /** What the agent would write into the gaps. */
 const GAP_VALUES = {
@@ -43,86 +44,6 @@ const GIT_ENV = {
 };
 const TYPESCRIPT_OPTIONS = PARTS.flatMap(({ kind, folder }) => ["--typescript", `${kind}:${folder}`]);
 
-const TEST_IMPORT = 'import { expect, test } from "vitest";\n\n';
-/** Each is caught by one tool only, so a tool that stopped working can't hide behind another. */
-const MISTAKES_IN_ANY_PART = [
-  { what: "formatting", file: "src/mistake.ts", text: "export const a  = 1;\n", caughtBy: /\[warn\] \S*src\/mistake\.ts/ },
-  { what: "a lint rule", file: "src/mistake.ts", text: "export const a = 1;\ndebugger;\n", caughtBy: /no-debugger/ },
-  { what: "a type-aware lint rule", file: "src/mistake.mts", text: "export function start() {\n  Promise.resolve();\n}\n", caughtBy: /no-floating-promises/ },
-  { what: "a lint warning", file: "src/mistake.ts", text: "// eslint-disable-next-line no-debugger\nexport const a = 1;\n", caughtBy: /Unused eslint-disable directive/ },
-  { what: "a type", file: "src/mistake.ts", text: 'export const a: number = "1";\n', caughtBy: /src\/mistake\.ts.*TS2322/ },
-  { what: "a type in a test", file: "src/mistake.test.ts", text: `${TEST_IMPORT}const a: number = "1";\ntest("a", () => expect(a).toBe("1"));\n`, caughtBy: /src\/mistake\.test\.ts.*TS2322/ },
-  { what: "a failing test", file: "src/mistake.spec.ts", text: `${TEST_IMPORT}test("adds", () => expect(1 + 1).toBe(3));\n`, caughtBy: /FAIL +src\/mistake\.spec\.ts/, onlyInCheckAll: true },
-];
-/**
- * Mistakes that the checks of the rule files find. Each is in a file of its own, and the linters
- * report by file, so one run of check-fast.sh shows them all.
- */
-const RULE_FILE_MISTAKES = [
-  { file: "src/logic/usesNode.ts", text: 'import { hostname } from "node:os";\n\nexport const name = () => hostname();\n', caughtBy: /Don't import 'node:os' here/ },
-  { file: "src/logic/usesNodeWithoutPrefix.ts", text: 'import { hostname } from "os";\n\nexport const name = () => hostname();\n', caughtBy: /Don't import 'os' here/ },
-  { file: "src/logic/leavesFolder.ts", text: 'import { a } from "../other.ts";\n\nexport const b = a;\n', caughtBy: /Don't import '\.\.\/other\.ts' here/ },
-  { file: "src/logic/tax/leavesFolder.ts", text: 'import { a } from "../../other.ts";\n\nexport const b = a;\n', caughtBy: /Don't import '\.\.\/\.\.\/other\.ts' here/ },
-  { file: "src/logic/tax/rates/leavesFolder.ts", text: 'import { a } from "../../../other.ts";\n\nexport const b = a;\n', caughtBy: /Don't import '\.\.\/\.\.\/\.\.\/other\.ts' here/ },
-  { file: "src/logic/loadsFromOutside.ts", text: 'export const load = () => import("../other.ts");\n', caughtBy: /Don't import '\.\.\/other\.ts' here/ },
-  { file: "src/logic/loadsNode.ts", text: "export const load = () => import(`node:os`);\n", caughtBy: /Don't import 'node:os' here/ },
-  { file: "src/logic/sendsData.ts", text: 'export const load = () => fetch("/orders");\n', caughtBy: /no-restricted-globals/ },
-  { file: "src/logic/runsFileForType.ts", text: 'import { type Currency } from "../other.ts";\n\nexport const show = (currency: Currency) => currency;\n', caughtBy: /Don't import '\.\.\/other\.ts' here/ },
-  { file: "src/logic/sendsThroughGlobal.ts", text: 'export const load = () => globalThis.fetch("/orders");\n', caughtBy: /'globalThis'.*no-restricted-globals/ },
-  { file: "src/logic/sendsRequest.ts", text: "export const load = () => new XMLHttpRequest();\n", caughtBy: /'XMLHttpRequest'.*no-restricted-globals/ },
-  { file: "src/logic/opensDatabase.ts", text: 'export const load = () => indexedDB.open("orders");\n', caughtBy: /'indexedDB'.*no-restricted-globals/ },
-  { file: "src/reExports.ts", text: 'export { a } from "./other.ts";\n', caughtBy: /no-restricted-syntax/ },
-  { file: "src/reExportsAll.ts", text: 'export * from "./other.ts";\n', caughtBy: /no-restricted-syntax/ },
-  { file: "src/exportsImportedName.ts", text: 'import { a } from "./other.ts";\n\nexport { a };\n', caughtBy: /no-restricted-syntax/ },
-];
-const RULE_FILE_MISTAKES_IN_REACT = [
-  { file: "src/logic/usesReact.ts", text: 'import { createElement } from "react";\n\nexport const title = () => createElement("h1");\n', caughtBy: /Don't import 'react' here/ },
-  { file: "src/components/UsesFeature.tsx", text: 'import { Cart } from "../features/cart/Cart.tsx";\n\nexport function UsesFeature() {\n  return <Cart />;\n}\n', caughtBy: /Don't import '\S*Cart\.tsx' here/ },
-  { file: "src/components/UsesEntity.tsx", text: 'import { Order } from "../entities/Order.tsx";\n\nexport function UsesEntity() {\n  return <Order />;\n}\n', caughtBy: /Don't import '\S*Order\.tsx' here/ },
-  {
-    file: "src/components/LoadsFeature.tsx",
-    text: 'import { lazy } from "react";\n\nconst Cart = lazy(async () => ({\n  default: (await import("../features/cart/Cart.tsx")).Cart,\n}));\n\nexport function LoadsFeature() {\n  return <Cart />;\n}\n',
-    caughtBy: /Don't import '\S*Cart\.tsx' here/,
-  },
-  { file: "src/entities/UsesFeature.tsx", text: 'import { Cart } from "../features/cart/Cart.tsx";\n\nexport function UsesFeature() {\n  return <Cart />;\n}\n', caughtBy: /Don't import '\S*Cart\.tsx' here/ },
-  { file: "src/features/orders/UsesCart.tsx", text: 'import { Cart } from "../cart/Cart.tsx";\n\nexport function UsesCart() {\n  return <Cart />;\n}\n', caughtBy: /Don't import '\S*Cart\.tsx' here/ },
-  { file: "src/ComponentReExport.tsx", text: 'export { App } from "./App.tsx";\n', caughtBy: /no-restricted-syntax/ },
-  { file: "src/InlineStyle.tsx", text: "export function InlineStyle() {\n  return <p style={{ margin: 0 }}>Hello</p>;\n}\n", caughtBy: /no-restricted-syntax/ },
-  { file: "src/NegativeStyle.tsx", text: "export function NegativeStyle() {\n  return <p style={{ margin: -4 }}>Hello</p>;\n}\n", caughtBy: /no-restricted-syntax/ },
-  { file: "src/TemplateStyle.tsx", text: "export function TemplateStyle() {\n  return <p style={{ margin: `4px` }}>Hello</p>;\n}\n", caughtBy: /no-restricted-syntax/ },
-  {
-    file: "src/CastStyle.tsx",
-    text: 'import type { CSSProperties } from "react";\n\nexport function CastStyle() {\n  return <p style={{ "--gap": 4 } as CSSProperties}>Hello</p>;\n}\n',
-    caughtBy: /no-restricted-syntax/,
-  },
-  { file: "src/hexColor.css", text: "a {\n  color: #123456;\n}\n", caughtBy: /color-no-hex/ },
-  { file: "src/namedColor.css", text: "a {\n  color: red;\n}\n", caughtBy: /color-named/ },
-  { file: "src/colorFunction.css", text: "a {\n  color: rgb(0 0 0);\n}\n", caughtBy: /function-disallowed-list/ },
-  { file: "src/rawToken.css", text: "a {\n  color: var(--raw-white);\n}\n", caughtBy: /declaration-property-value-disallowed-list/ },
-];
-const MISTAKES_IN_A_REACT_PART = [
-  {
-    what: "a React hook",
-    file: "src/Mistake.tsx",
-    text: 'import { useState } from "react";\n\nexport function Mistake({ on }: { on: boolean }) {\n  if (on) useState(1);\n  return null;\n}\n',
-    caughtBy: /react-hooks\/rules-of-hooks/,
-  },
-  { what: "a file that can't be refreshed", file: "src/Mistake.tsx", text: "export const limit = () => 1;\n\nexport function Mistake() {\n  return <p>{limit()}</p>;\n}\n", caughtBy: /react-refresh\/only-export-components/ },
-  { what: "browser code that uses Node", file: "src/mistake.ts", text: "export const platform = process.platform;\n", caughtBy: /src\/mistake\.ts.*TS2591/ },
-  { what: "the Vite configuration", file: "vite.config.ts", text: 'export const port: number = "1";\n', caughtBy: /vite\.config\.ts.*TS2322/ },
-  { what: "CSS", file: "src/mistake.css", text: "a {\n  colr: red;\n}\n", caughtBy: /property-no-unknown/ },
-  { what: "the build", file: "index.html", text: '<script type="module" src="/src/gone.tsx"></script>\n', caughtBy: /gone\.tsx/, onlyInCheckAll: true },
-];
-/** What a library's check-fast.sh adds when the type check of its code fails. */
-const LIBRARY_ADVICE = /If TypeScript can't find a name.*tsconfig\.src\.json/;
-const MISTAKES_IN_A_LIBRARY = [
-  { what: "a global that Node and browsers share", file: "src/mistake.ts", text: 'console.log("hello");\n', caughtBy: /src\/mistake\.ts.*TS2584.*'console'/ },
-  { what: "a Node global", file: "src/mistake.ts", text: "export const platform = process.platform;\n", caughtBy: /src\/mistake\.ts.*TS2591.*'process'/ },
-  { what: "a Node import", file: "src/mistake.ts", text: 'export { readFileSync } from "node:fs";\n', caughtBy: /src\/mistake\.ts.*TS2591.*'node:fs'/ },
-  { what: "a Node import without its prefix", file: "src/mistake.ts", text: 'export { readFileSync } from "fs";\n', caughtBy: /src\/mistake\.ts.*TS2591.*'fs'/ },
-  { what: "a browser global", file: "src/mistake.ts", text: "export const title = () => document.title;\n", caughtBy: /src\/mistake\.ts.*TS2584.*'document'/ },
-].map((mistake) => ({ ...mistake, advice: LIBRARY_ADVICE }));
-
 const root = mkdtempSync(path.join(tmpdir(), "sample-project-"));
 const project = path.join(root, "project");
 mkdirSync(project);
@@ -145,51 +66,6 @@ function fillGaps(options = []) {
   run("node", [COPY_FILES, project, "--check-gaps", ...options]);
 }
 
-/** Runs one of a part's two commands without waiting for it, so that the parts can be checked side by side. */
-async function runPartCheck({ folder }, command) {
-  try {
-    const { stdout, stderr } = await promisify(execFile)(at(`${folder}/${command}`), { env: GIT_ENV });
-    return { passed: true, output: `${stdout}${stderr}` };
-  } catch (error) {
-    if (typeof error.code !== "number") throw error; // it never ran
-    return { passed: false, output: `${error.stdout}${error.stderr}` };
-  }
-}
-
-async function checkPart(part, mistakes) {
-  const { passed, output } = await runPartCheck(part, "check-all.sh");
-  assert.ok(passed, `${part.folder}/check-all.sh failed:\n${output}`);
-  assert.doesNotMatch(output, LIBRARY_ADVICE);
-
-  for (const { what, file, text, caughtBy, advice, onlyInCheckAll } of mistakes) {
-    const target = at(`${part.folder}/${file}`);
-    const original = existsSync(target) ? readFileSync(target, "utf8") : null;
-    writeFileSync(target, text);
-    // check-all.sh stops at the first command that fails, so its later ones are only reached when the fast checks pass.
-    const { passed, output } = await runPartCheck(part, onlyInCheckAll ? "check-all.sh" : "check-fast.sh");
-    assert.ok(!passed, `${part.folder}: the mistake in ${what} wasn't caught`);
-    assert.match(stripVTControlCharacters(output), caughtBy, `${part.folder}: the mistake in ${what}`);
-    if (advice) assert.match(output, advice, `${part.folder}: the advice for the mistake in ${what}`);
-    if (original === null) rmSync(target);
-    else writeFileSync(target, original);
-  }
-}
-
-/** What the linters say about one file: its path on a line, then its problems, indented. */
-const findingsFor = (output, file) =>
-  stripVTControlCharacters(output)
-    .split(/^(?=\S)/m)
-    .filter((block) => block.split("\n", 1)[0].endsWith(file))
-    .join("");
-
-async function checkRuleFileMistakes(part, mistakes) {
-  writeFiles(part.folder, Object.fromEntries(mistakes.map(({ file, text }) => [file, text])));
-  const { passed, output } = await runPartCheck(part, "check-fast.sh");
-  assert.ok(!passed, `${part.folder}: the mistakes against the rule files weren't caught`);
-  for (const { file, caughtBy } of mistakes) assert.match(findingsFor(output, file), caughtBy, `${part.folder}: the mistake in ${file}`);
-  for (const { file } of mistakes) rmSync(at(`${part.folder}/${file}`));
-}
-
 // Made here, so that no key is ever in this repo.
 const fakeKey = `ghp_${randomBytes(18).toString("hex")}`;
 
@@ -207,11 +83,9 @@ function checkHooks() {
   run("git", ["commit", "--quiet", "-m", "Set up the project"]);
   run("git", ["init", "--quiet", "--bare", path.join(root, "remote")]);
   run("git", ["remote", "add", "origin", path.join(root, "remote")]);
-  assert.match(run("git", ["push", "origin", "main"], { shouldFail: true }), /only through a PR/);
   run("git", ["push", "--quiet", "--no-verify", "origin", "main"]);
   run("node", [".claude/skills/harness-review/is-review-due.mjs"]); // fails if it can't read the row or the history
 
-  assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /RuleID: +github-pat[^]*found a secret/);
   // Settings that hide the key from Gitleaks unless the hook turns them off.
   run("git", ["config", "color.ui", "always"]);
   assertCommitBlocked("apps/shop/config.txt", `token = "${fakeKey}"\n`, /found a secret/);
@@ -222,17 +96,10 @@ function checkHooks() {
   // A NUL byte makes git take the file for binary.
   assertCommitBlocked("apps/shop/config.txt", `\0\ntoken = "${fakeKey}"\n`, /found a secret/);
 
-  assertCommitBlocked("apps/shop/src/mistake.ts", 'export const a: number = "1";\n', /TS2322[^]*Commit blocked[^]*apps\/shop\/check-fast\.sh/);
-  assertCommitBlocked("guidelines/EXTRA.md", "See `guidelines/GONE.md`.\n", /GONE\.md[^]*Commit blocked[^]*scripts\/check-process\.sh/);
-
-  run("git", ["switch", "--quiet", "-c", "cart"]);
+  run("git", ["switch", "--quiet", "-c", "feat/cart"]);
   writeFileSync(at("apps/shop/cart.txt"), "The cart\n");
   run("git", ["add", "--all"]);
-  run("git", ["commit", "--quiet", "-m", "Add the cart"]);
-  assert.match(run("git", ["push", "origin", "cart"], { shouldFail: true }), /isn't named <type>/);
-  run("git", ["branch", "-m", "feat/cart"]);
-  assert.match(run("git", ["push", "origin", "feat/cart"], { shouldFail: true }), /change no task file/);
-  run("git", ["commit", "--quiet", "--allow-empty", "-m", "Tasks: none — only a sample"]);
+  run("git", ["commit", "--quiet", "-m", "Add the cart\n\nTasks: none — only a sample"]);
   run("git", ["push", "--quiet", "origin", "feat/cart"]);
 }
 
@@ -260,26 +127,18 @@ function writeFiles(folder, files) {
   }
 }
 
-async function checkParts() {
+/** Adds code that has to pass, so that the mistakes are made next to it. */
+function writeAllowedCode() {
   for (const { folder, kind } of PARTS) writeFiles(folder, { ...ALLOWED_CODE, ...(kind === "react-vite" && ALLOWED_REACT_CODE) });
   // A library's tests may use Node, and its code still may not.
   const library = PARTS.find(({ kind }) => kind === "library");
-  writeFileSync(at(`${library.folder}/src/usesNode.test.ts`), `import { existsSync } from "node:fs";\n${TEST_IMPORT}test("runs in Node", () => expect(existsSync(process.cwd())).toBe(true));\n`);
+  writeFileSync(at(`${library.folder}/src/usesNode.test.ts`), `import { existsSync } from "node:fs";\nimport { expect, test } from "vitest";\n\ntest("runs in Node", () => expect(existsSync(process.cwd())).toBe(true));\n`);
 
   // The declaration that the library's configuration gives as an example has to pass its checks.
   const [, declaration] = readFileSync(at(`${library.folder}/tsconfig.src.json`), "utf8").match(/^ *\/\/ +(declare const .*)$/m);
   writeFileSync(at(`${library.folder}/src/sayHello.ts`), `${declaration}\n\nexport function sayHello() {\n  console.log("hello");\n}\n`);
 
-  // A copy next to the web part uses the same packages, so both lists of mistakes run at once.
-  const webPart = PARTS.find(({ kind }) => kind === "react-vite");
-  const webPartCopy = { ...webPart, folder: `${webPart.folder}-copy` };
-  cpSync(at(webPart.folder), at(webPartCopy.folder), { recursive: true });
-  await Promise.all([
-    ...PARTS.map((part) => checkPart(part, part.kind === "library" ? [...MISTAKES_IN_ANY_PART, ...MISTAKES_IN_A_LIBRARY] : MISTAKES_IN_ANY_PART)),
-    checkPart(webPartCopy, MISTAKES_IN_A_REACT_PART),
-  ]);
-  rmSync(at(webPartCopy.folder), { recursive: true });
-  await Promise.all(PARTS.map((part) => checkRuleFileMistakes(part, part.kind === "react-vite" ? [...RULE_FILE_MISTAKES, ...RULE_FILE_MISTAKES_IN_REACT] : RULE_FILE_MISTAKES)));
+  assert.doesNotMatch(run(`${library.folder}/check-all.sh`, []), LIBRARY_ADVICE);
 }
 
 /** What CI's secret-scan job runs. Each secret is on a branch of its own, so the scan can't find it through another one. */
@@ -361,6 +220,8 @@ function checkHistoryScan() {
 
 try {
   run("git", ["init", "--quiet", "-b", "main"]);
+  // Git packs its objects in the background, and checkHistoryScan removes one that isn't packed.
+  run("git", ["config", "maintenance.auto", "false"]);
   run("node", [COPY_FILES, project]);
   fillGaps();
   run("node", [COPY_FILES, project, ...TYPESCRIPT_OPTIONS]);
@@ -376,8 +237,13 @@ try {
   assert.match(run("apps/shop/check-fast.sh", [], { shouldFail: true }), /Run `npm ci`/);
   run("npm", ["install", "--no-audit", "--no-fund"]); // creates package-lock.json
   run("npm", ["ci", "--no-audit", "--no-fund"]);
-  await checkParts();
+  writeAllowedCode();
   checkHooks();
+  // Every mistake in the parts, the process checks and the hooks, as a real setup tries them.
+  const result = run("node", [TRY_MISTAKES, project, ...TYPESCRIPT_OPTIONS]).trim();
+  console.log(result);
+  assert.match(result, /^Every mistake was caught\.$/m);
+  assert.doesNotMatch(result, /^(?:Skipped|Not tried|What )/m);
   checkHistoryScan();
   run("node", ["--test", "scripts/**/*.test.mjs"]);
 
@@ -385,9 +251,6 @@ try {
   renameSync(workflow, at("moved.yml"));
   assert.match(run("scripts/check-process.sh", [], { shouldFail: true }), /pr-checks\.yml has problems:\s+the file doesn't exist/);
   renameSync(at("moved.yml"), workflow);
-
-  appendFileSync(at("AGENTS.md"), "\nSee `guidelines/GONE.md`.\n");
-  assert.match(run("scripts/check-process.sh", [], { shouldFail: true }), /guidelines\/GONE\.md/);
 
   const checkApprovedDesign = (decisionRecords) => {
     mkdirSync(at("documentation/techDesign/cart"), { recursive: true });
