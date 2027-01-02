@@ -80,7 +80,7 @@ Done when: the PR is open, and all its checks pass.
 
 Follow the project's `guidelines/FINISHING_A_BRANCH.md`, or its own way of opening a PR. Push without `--no-verify`. The PR says which gaps it fills, and which files of existing parts changed for that. If the review leads to a change that the plan doesn't cover, ask first.
 
-Wait for CI as in "Push the setup to GitHub", with the part's branch and its latest commit. It must say `success`, and `gh run view <databaseId> --json jobs --jq '.jobs[].name'` must list the new part's job and `all-checks-passed`. Never weaken a check to make it pass.
+Wait for CI as in "Push the setup to GitHub", with the part's branch checked out. It must say "CI passed", and list the new part's job and `all-checks-passed`. Never weaken a check to make it pass.
 
 Leave the PR open. The user reviews and merges it.
 
@@ -88,30 +88,26 @@ Leave the PR open. The user reviews and merges it.
 
 Done when: GitHub lists active rules for `main` that require a PR and exactly the check `all-checks-passed`.
 
-Look at both kinds of rules:
-
 ```bash
-gh api 'repos/<repo>/rules/branches/main' --jq '.[] | {type, ruleset_id, ruleset_source_type, parameters}'
-gh api 'repos/<repo>/rulesets/<ruleset_id>' --jq '{enforcement, bypass_actors, current_user_can_bypass}'
-gh api 'repos/<repo>/branches/main/protection'   # "Branch not protected" when there's none
+node "<skill>/scripts/check-main-rules.mjs" --repo <repo>
 ```
 
-They're right only if nothing else can block a merge either, such as a required approval, which nobody can give on their own PR. Who can bypass the rules is the user's choice: if somebody can (`enforce_admins` for the older kind), tell the user and ask.
+This only looks, at both kinds of rules. Under "For the user to decide", it lists what else can block a merge, such as a required approval, which nobody can give on their own PR. Who can bypass the rules is the user's choice: if somebody can, tell the user and ask.
 
-A user who isn't an admin gets "Not Found" from the last command, and `null` for `bypass_actors`. Look at the older kind as in "The older kind of rule on `main`" in `<skill>/steps/fit-check-rare-cases.md`. If there is one, use what an admin told the user about it, and ask if that's missing. Tell the user that GitHub doesn't show them who can bypass the rules.
+A user who isn't an admin can't see everything. If the script says that there's branch protection that GitHub doesn't show them, use what an admin told the user about it, and ask if that's missing. If it says that GitHub doesn't show who can bypass the rules, tell the user.
 
-If they're right, this step is done. Otherwise, **never change them before the PR is open,** and first ask the user, in one message:
+If the rules are right, this step is done. Otherwise, **never change them before the PR is open,** and first ask the user, in one message:
 
-- what will be created or changed, with the old and the new list of required checks, and any required approval that would block the user's own PRs
+- what will be created or changed, as the script says, with the old and the new list of required checks, the other branches that the ruleset covers, and any required approval that would block the user's own PRs
 - if the plan has no step 7: that the change adds it, a throwaway PR that fails on purpose and is then closed, to show that the new rules block a merge
 - that every other open PR can't be merged until this one is merged and that PR is updated from `main`. Name them: `gh pr list --state open`
 
 The plan's approval isn't enough for this. If the user says no, change nothing, leave this step unticked, and stop: without the rules, the new checks can't block a merge.
 
-After a clear yes, write the old rules in the plan's "GitHub" section, so they can be restored. If the plan has no step 7, add it to the plan's "Steps", with its title and "Done when" line from below. Then:
+After a clear yes, write the old rules in the plan's "GitHub" section, so they can be restored: the script printed them. If the plan has no step 7, add it to the plan's "Steps", with its title and "Done when" line from below. Then:
 
-- **No rules:** create the ruleset in "Turn on the rules for `main`". Leave the repo's other settings as they are, unless the plan changes them.
-- **A ruleset that requires other checks:** change it as that section says. Replace only its list of required checks, add a missing rule from that section, and keep everything else.
+- **No ruleset of the repo:** run the script with `--apply`. It creates one. The repo's other settings stay as they are. If the plan changes one of them, do that with `gh api --method PATCH 'repos/<repo>'`.
+- **A ruleset of the repo that requires other checks or lacks a rule:** run the script with `--apply --change <id>`. It replaces only the list of required checks, adds the missing rules, and keeps everything else. Change what the user agreed to beyond that by hand, as "Turn on the rules for `main`" says.
 - **The older kind, "branch protection":** change only its required checks:
 
   ```bash
@@ -120,10 +116,10 @@ After a clear yes, write the old rules in the plan's "GitHub" section, so they c
   JSON
   ```
 
-  If it has no required checks to change, or doesn't require a PR, create the ruleset too: both kinds apply together.
-- **A ruleset whose `ruleset_source_type` isn't `Repository`:** it belongs to the organization, so ask the user to change it.
+  If it has no required checks to change, or doesn't require a PR, run the script with `--apply` too: both kinds apply together.
+- **A ruleset that isn't the repo's own:** it belongs to the organization, so ask the user to change it.
 
-Look at the rules again afterwards.
+Run the script again afterwards, without `--apply`.
 
 ## 7. Open the throwaway PR
 

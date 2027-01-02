@@ -394,7 +394,7 @@ An existing project that gets a new part doesn't need the reminder, so the fit c
 
 Only GitHub's own actions are used, at a major version. `.nvmrc` holds the Node version for every project, since the process checks need Node whatever the stack.
 
-**Rules on `main`,** created with `gh api`:
+**Rules on `main`,** created with `check-main-rules.mjs`:
 
 - A PR is required, with no required approvals, since GitHub doesn't let authors approve their own PR.
 - `all-checks-passed` must pass, and only GitHub Actions can report it.
@@ -402,6 +402,14 @@ Only GitHub's own actions are used, at a major version. `.nvmrc` holds the Node 
 - Branches don't have to be up to date before merging. The run on `main` shows two PRs that break only together.
 
 **Repo settings:** squash merging only, and branches are deleted after merging.
+
+**`skill/scripts/check-main-rules.mjs`** compares what protects `main` with these rules, both rulesets and the older branch protection. It changes nothing without `--apply`:
+
+- `--apply` alone only creates a ruleset where the repo has none for `main`. An existing one changes only when `--change` names it: its required checks are replaced, missing rules are added, and everything else stays. Whenever something isn't right, the script prints the whole ruleset as it is, so that it can be restored.
+- It never changes what the user has to decide: required approvals, who can bypass the rules, branch protection, and an organization's rulesets. It lists them.
+- `--new-project` expects all the rules and the repo settings. Without it, a PR and exactly the one check are enough, since a project that gets a part can have its own choices.
+
+**`skill/scripts/wait-for-ci.mjs`** waits for the run of the current branch's last commit, and prints each job's result and the end of the failed logs. It stops before the agent's two-minute limit for a command, and then says that CI hasn't finished. It says that CI passed only when GitHub reports that for exactly this commit.
 
 **The throwaway PR** has one mistake in each part. When a part is added, it's opened only if the rules on `main` change (the HLD says why), and the mistakes are in the new part and in existing parts whose commands or CI job were added. The skill confirms that each part's job and `all-checks-passed` fail, and that GitHub reports the PR as blocked. It never tries to merge.
 
@@ -551,7 +559,7 @@ The rest of `documentation/PROCESS.md` isn't shipped: it's history, or it's abou
 
 ### Used only by the skill
 
-`SKILL.md`, `steps/`, `scripts/` (`check-for-update.sh`, `check-prerequisites.sh`, `look-at-folder.mjs`, `check-task-files.mjs`, `copy-files.mjs`, `try-mistakes.mjs`, `preset-mistakes.mjs`), the list of needs in `needs.md`, and `typescript/`, whose files are copied only for TypeScript parts.
+`SKILL.md`, `steps/`, `scripts/` (`check-for-update.sh`, `check-prerequisites.sh`, `look-at-folder.mjs`, `check-task-files.mjs`, `copy-files.mjs`, `try-mistakes.mjs`, `preset-mistakes.mjs`, `wait-for-ci.mjs`, `check-main-rules.mjs`, `run-gh.mjs`), the list of needs in `needs.md`, and `typescript/`, whose files are copied only for TypeScript parts.
 
 ### Not shipped
 
