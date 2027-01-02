@@ -30,21 +30,6 @@ The project doesn't fit. This also holds when the tool's files are in the repo b
 
 Explain that git uses one hooks folder at a time, so turning on `.githooks/` would silently turn the others off, or the reverse. The process does the same job with git's own hooks. Suggest removing the tool first, as separate work with its own PR, after noting what its hooks do: once `.githooks/` is there, those checks can be added to its hooks. Don't offer to do it now.
 
-## The older kind of rule on `main`
-
-GitHub calls it "branch protection". "The first command" and "the second command" are the two in `fit-check.md` that show the rules. Both kinds of rules apply together, so what either requires counts.
-
-**If the user is an admin,** the second command shows all that it requires.
-
-**If not,** that command answers "Not Found" whether or not there's such a rule. Use this instead:
-
-```bash
-gh api "repos/<repo>/branches/main" --jq .protection
-```
-
-- **`enabled` is `false`:** there's no rule of the older kind.
-- **`enabled` is `true`:** there is one, and `contexts` lists the checks it requires. GitHub doesn't show what else it requires, such as a PR or an approval. That's unknown, even if the first command shows rules that are right: ask the user to find out from an admin.
-
 ## The user isn't an admin
 
 Their permission on the repo can stop the skill, even if the project fits. If `gitHub.userIsAdmin` is missing or `unknown`, find it out first: `gh repo view <repo> --json viewerPermission`. With `ADMIN`, nothing here applies. If that doesn't answer it either, ask.

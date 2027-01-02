@@ -121,11 +121,10 @@ This lists the skill's files that are missing or different. A file that only dif
 The existing parts are the ones in the settings file. If it doesn't exist, "No settings file" in the rare cases says how to find them.
 
 ```bash
-gh api "repos/<repo>/rules/branches/main" --jq '.[] | {type, ruleset_id, checks: .parameters.required_status_checks, approvals: .parameters.required_approving_review_count}'
-gh api "repos/<repo>/branches/main/protection"
+node "<skill>/scripts/check-main-rules.mjs" --repo <repo>
 ```
 
-The second command answers "Branch not protected" when there's no rule of the older kind. If it answers anything else, follow "The older kind of rule on `main`" in the rare cases.
+This only looks. What it lists under "To change" and "For the user to decide" is the gap, except a rule that clearly can't block the part's PR. Who can bypass the rules isn't a gap. If it says that GitHub shows only an admin what the older kind requires, that part is unknown, even if the rest is right: ask the user to find out from an admin. If it can't find out, the rules are unknown.
 
 **Optional,** unless `scripts/check-doc-paths.mjs` reports the missing file because a guide names it, or would once the gaps above are filled. Then it's a required gap, since the checks fail without it:
 

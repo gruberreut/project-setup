@@ -276,92 +276,34 @@ If it isn't `main`, run `gh repo edit --default-branch main`.
 
 **`main` already has commits:** push `chore/project-setup` normally, and open a PR with every section of `.github/pull_request_template.md` filled in. Once its checks pass, give the user the link and ask them to review and merge it. Then wait. Don't merge it or go on to step 6 before that. They can also come back later with `/project-setup`. Once `gh pr view <number> --json state --jq .state` says `MERGED`, update `main` and delete the branch here and on GitHub, which doesn't do it by itself before step 6. Follow the first two paragraphs of `<skill>/project-files/dot-claude/skills/finish-pr/SKILL.template.md` § 3, not the project's copy, which can be its own.
 
-**Wait for CI on `main`,** with the commit that was pushed:
+**Wait for CI on `main`,** with `main` checked out at the commit that was pushed:
 
 ```bash
-for attempt in 1 2 3 4 5 6 7 8 9 10; do
-  run="$(gh run list --workflow pr-checks.yml --branch <branch> --commit <commit> --limit 1 --json status,conclusion,databaseId --jq '.[] | "\(.status) \(.conclusion) \(.databaseId)"')"
-  case "$run" in completed*) break ;; esac
-  sleep 10
-done
-echo "${run:-no run yet}"
+node "<skill>/scripts/wait-for-ci.mjs" --repo <owner>/<name>
 ```
 
-Run it again until it says `completed`. The steps below wait the same way, with the PR's branch and latest commit. Don't judge by single checks before that: `all-checks-passed` appears only once the other jobs are done.
+It waits for the last commit of the current branch, and prints each job's result and the end of the log of each job that failed. Run it again as long as it says "Not finished". The steps below wait the same way, on the PR's branch. Don't judge by single checks before that: `all-checks-passed` appears only once the other jobs are done.
 
-If it says `failure`, read `gh run view <databaseId> --log-failed`, fix the cause, and commit. Then push it the same way: to `main` if it had no commits before this setup, and otherwise through another PR that the user merges. Never weaken a check to make it pass.
+If it says that CI didn't pass, fix the cause and commit. Then push it the same way: to `main` if it had no commits before this setup, and otherwise through another PR that the user merges. Never weaken a check to make it pass.
 
 ## 6. Turn on the rules for `main`
 
 Done when: GitHub lists them as active.
 
-`gh` fills in `{owner}` and `{repo}` itself. Repo settings, for squash merges only and for deleting merged branches:
-
 ```bash
-gh api --method PATCH 'repos/{owner}/{repo}' \
-  -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false \
-  -F delete_branch_on_merge=true --silent
+node "<skill>/scripts/check-main-rules.mjs" --repo <owner>/<name> --new-project --apply
 ```
 
-Then look at what already protects `main`:
+It sets the repo to squash merges only and to deleting merged branches, creates the ruleset, and checks what GitHub applies to `main`. The step is done when it says "Result: the rules are right".
 
-```bash
-gh api 'repos/{owner}/{repo}/rules/branches/main' --jq '.[] | {type, ruleset_id}'
-gh api 'repos/{owner}/{repo}/branches/main/protection'   # "Branch not protected" when there's none
-```
+**Otherwise,** `main` was already protected, or something failed. What the script lists decides what to do:
 
-- **Nothing:** create the ruleset below. Leave rulesets for other branches or tags alone.
-- **A ruleset for `main`:** change it as described below, if it differs.
-- **The older kind, "branch protection":** it applies together with the ruleset, so an approval or an old check that it requires would block every PR. Show the user what it requires, and ask whether to remove what conflicts. Don't go on to step 7 before that's settled.
+- **It asks for `--change <id>`:** the repo has a ruleset for `main`. Run it without `--apply` to see what would change. If the ruleset also covers other branches, ask the user first. Then run it with `--apply --change <id>`.
+- **"For the user to decide":** an approval, for example, would block every PR, since GitHub doesn't let authors approve their own. Show the user what the rules require, and ask whether to remove what conflicts. The script never does that: change it as below. The older kind of rule, "branch protection", applies together with the ruleset, so it counts too. Don't go on to step 7 before this is settled.
+- **It refuses for another reason,** such as a disabled ruleset with the same name: ask the user what it says to ask.
+- **Somebody can bypass the rules:** nobody should in a new project. Show the user who can, and ask whether to remove that.
 
-```bash
-gh api --method POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
-{
-  "name": "Protect main",
-  "target": "branch",
-  "enforcement": "active",
-  "bypass_actors": [],
-  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
-  "rules": [
-    { "type": "deletion" },
-    { "type": "non_fast_forward" },
-    {
-      "type": "pull_request",
-      "parameters": {
-        "required_approving_review_count": 0,
-        "dismiss_stale_reviews_on_push": false,
-        "require_code_owner_review": false,
-        "require_last_push_approval": false,
-        "required_review_thread_resolution": false,
-        "require_extra_approval_for_unattributed_changes": false,
-        "allowed_merge_methods": ["squash"]
-      }
-    },
-    {
-      "type": "required_status_checks",
-      "parameters": {
-        "strict_required_status_checks_policy": false,
-        "required_status_checks": [{ "context": "all-checks-passed", "integration_id": 15368 }]
-      }
-    }
-  ]
-}
-JSON
-```
-
-`15368` is GitHub Actions, so nothing else can report the check as passed. GitHub doesn't let authors approve their own PR, so requiring an approval would block every PR.
-
-To change a ruleset that exists, send the complete body to `repos/{owner}/{repo}/rulesets/<id>` with `--method PUT`. Whatever the body leaves out can be lost, so start from what `gh api` prints for that id.
-
-**Check** what GitHub applies to `main`, and that nobody can bypass it:
-
-```bash
-gh api 'repos/{owner}/{repo}/rules/branches/main' --jq '.[] | {type, parameters}'
-gh api 'repos/{owner}/{repo}/rulesets/<id>' --jq '{enforcement, bypass_actors, current_user_can_bypass}'
-gh api 'repos/{owner}/{repo}' --jq '{allow_squash_merge, allow_merge_commit, allow_rebase_merge, delete_branch_on_merge}'
-```
-
-It must list the four rules with the values above, `active`, no bypass actors, and `never`.
+To change a ruleset by hand, send the complete body to `repos/<owner>/<name>/rulesets/<id>` with `gh api --method PUT --input -`. Whatever the body leaves out can be lost, so start from what `gh api` prints for that id. Leave rulesets for other branches or tags alone. Then run the script again.
 
 From now on, every change goes through a PR, and only step 7 skips the hooks.
 
@@ -382,14 +324,14 @@ Start with a clean working folder, on the branch whose checks are being shown: a
    gh pr create --base main --title "Don't merge: shows that failing checks block a merge" --body "Each part has a failing test on purpose. This PR will be closed."
    ```
 
-4. Add the PR's number to the bullet. Then wait for CI as in step 5, and list the results:
+4. Add the PR's number to the bullet. Then wait for CI as in step 5, and ask GitHub whether the PR can be merged:
 
    ```bash
-   gh run view <databaseId> --json jobs --jq '.jobs[] | "\(.conclusion) \(.name)"'
+   node "<skill>/scripts/wait-for-ci.mjs" --repo <owner>/<name>; gh pr view <number> --repo <owner>/<name> --json mergeStateStatus --jq .mergeStateStatus
    ```
 
-   Every part's job and `all-checks-passed` must say `failure`, and `process-checks` and `secret-scan` must say `success`. Look at the log of each part's job: the failing test must be the reason.
-5. Ask GitHub whether the PR can be merged: `gh pr view <number> --json mergeStateStatus --jq .mergeStateStatus`. It must say `BLOCKED`. `UNKNOWN` means that GitHub hasn't worked it out yet: ask again after a few seconds. `UNSTABLE` means that the failing check isn't required: fix the rules in step 6.
+   Every part's job and `all-checks-passed` must say `failure`, and `process-checks` and `secret-scan` must say `success`. The failing test must be the reason in the log of each part's job.
+5. Once CI has finished, the last line must say `BLOCKED`. `UNKNOWN` means that GitHub hasn't worked it out yet: ask again after a few seconds. `UNSTABLE` means that the failing check isn't required: fix the rules in step 6.
 
    **Never try to merge it, not even to see it refused.** If the rules were wrong, the mistakes would land on `main`.
 6. Go back to the branch you started from (`git switch <branch>`), then close the PR and delete its branch:
@@ -446,6 +388,6 @@ The first task listed must be a step of the MVP. If it isn't, correct the priori
 
 Commit, and push `docs/mvp-design` through the hooks. This PR needs no `/code-review`, although `guidelines/FINISHING_A_BRANCH.md` asks for one: it holds only what the plan already describes, and the user reviews it. Open the PR with `gh pr create`, filling every section of `.github/pull_request_template.md`. In "Tried in the running app", say "no", because it only holds documents and tasks.
 
-Wait for CI as in step 5. It must say `success`. Then `mergeStateStatus` must say `CLEAN`, with `UNKNOWN` meaning to ask again. If it still says `BLOCKED` after a minute, the rules ask for something that the user can't give, such as an approval: fix step 6.
+Wait for CI and look at `mergeStateStatus` with the same command as in step 7. CI must have passed, and `mergeStateStatus` must say `CLEAN`, with `UNKNOWN` meaning to ask again. If it still says `BLOCKED` after a minute, the rules ask for something that the user can't give, such as an approval: fix step 6.
 
 Leave the PR open. The user reviews and merges it.
